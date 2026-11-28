@@ -30,6 +30,9 @@ jobs:
     timeout-minutes: 355
     env:
       PREPARE_PATH: Telegram/build/prepare/prepare.py
+      # Debug reuses the Debug-only library cache (about 1h20m per build). Release needs the
+      # libraries rebuilt in Release first (hours, once), then builds take the same time.
+      TD_CONFIG: Debug
     defaults:
       run:
         shell: cmd
@@ -124,7 +127,8 @@ jobs:
         timeout-minutes: 300
         run: |
           set CARGO_INCREMENTAL=0
-          %TBUILD%\tdesktop\Telegram\build\prepare\win.bat silent
+          if "%TD_CONFIG%"=="Debug" (set PREPARE_ARGS=skip-release silent) else (set PREPARE_ARGS=silent)
+          %TBUILD%\tdesktop\Telegram\build\prepare\win.bat %PREPARE_ARGS%
 
       - name: Trim libraries
         if: always()
@@ -154,11 +158,12 @@ jobs:
           call configure.bat x64 ^
           -D TDESKTOP_API_ID=%TELEGRAM_API_ID% ^
           -D TDESKTOP_API_HASH=%TELEGRAM_API_HASH% ^
-          -D CMAKE_CONFIGURATION_TYPES=Release ^
+          -D CMAKE_CONFIGURATION_TYPES=%TD_CONFIG% ^
+          -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Release --parallel
+          cmake --build ..\out --config %TD_CONFIG% --parallel
           if errorlevel 1 exit /b 1
 
       - name: Collect
@@ -166,7 +171,7 @@ jobs:
         run: |
           VER=$(grep -m1 'AppVersionStr' "$TBUILD/tdesktop/Telegram/SourceFiles/core/version.h" | cut -d'"' -f2)
           mkdir -p out/HivogramDesktop
-          cp "$TBUILD/tdesktop/out/Release/HivogramDesktop.exe" out/HivogramDesktop/
+          cp "$TBUILD/tdesktop/out/$TD_CONFIG/HivogramDesktop.exe" out/HivogramDesktop/
           cp src/LICENSE out/HivogramDesktop/LICENSE-hivogram.txt 2>/dev/null || true
           cp "$TBUILD/tdesktop/LICENSE" out/HivogramDesktop/LICENSE.txt
           echo "NAME=HivogramDesktop-$VER-build.${{ github.run_number }}-win64" >> "$GITHUB_ENV"
