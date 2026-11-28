@@ -124,7 +124,7 @@ jobs:
         timeout-minutes: 300
         run: |
           set CARGO_INCREMENTAL=0
-          %TBUILD%\tdesktop\Telegram\build\prepare\win.bat skip-release silent
+          %TBUILD%\tdesktop\Telegram\build\prepare\win.bat silent
 
       - name: Trim libraries
         if: always()
@@ -154,12 +154,11 @@ jobs:
           call configure.bat x64 ^
           -D TDESKTOP_API_ID=%TELEGRAM_API_ID% ^
           -D TDESKTOP_API_HASH=%TELEGRAM_API_HASH% ^
-          -D CMAKE_CONFIGURATION_TYPES=Debug ^
-          -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+          -D CMAKE_CONFIGURATION_TYPES=Release ^
           -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Debug --parallel
+          cmake --build ..\out --config Release --parallel
           if errorlevel 1 exit /b 1
 
       - name: Collect
@@ -167,14 +166,35 @@ jobs:
         run: |
           VER=$(grep -m1 'AppVersionStr' "$TBUILD/tdesktop/Telegram/SourceFiles/core/version.h" | cut -d'"' -f2)
           mkdir -p out/HivogramDesktop
-          cp "$TBUILD/tdesktop/out/Debug/HivogramDesktop.exe" out/HivogramDesktop/
+          cp "$TBUILD/tdesktop/out/Release/HivogramDesktop.exe" out/HivogramDesktop/
           cp src/LICENSE out/HivogramDesktop/LICENSE-hivogram.txt 2>/dev/null || true
           cp "$TBUILD/tdesktop/LICENSE" out/HivogramDesktop/LICENSE.txt
           echo "NAME=HivogramDesktop-$VER-build.${{ github.run_number }}-win64" >> "$GITHUB_ENV"
+          echo "VER=$VER" >> "$GITHUB_ENV"
           ls -la out/HivogramDesktop
+
+      - name: Installer
+        shell: bash
+        run: |
+          NSIS="$(command -v makensis || true)"
+          [ -n "$NSIS" ] || [ ! -x "/c/Program Files (x86)/NSIS/makensis.exe" ] || NSIS="/c/Program Files (x86)/NSIS/makensis.exe"
+          if [ -z "$NSIS" ]; then choco install nsis -y --no-progress >/dev/null; NSIS="/c/Program Files (x86)/NSIS/makensis.exe"; fi
+          SETUP="$NAME-setup.exe"
+          SETUP="${SETUP/-win64-setup/-setup-x64}"
+          cd builds/tdesktop
+          "$NSIS" -V2 "-DVERSION=$VER" "-DSRCDIR=$(cygpath -w "$GITHUB_WORKSPACE/out/HivogramDesktop")" "-DOUTFILE=$(cygpath -w "$GITHUB_WORKSPACE/out/$SETUP")" installer.nsi
+          echo "SETUP=$SETUP" >> "$GITHUB_ENV"
+          ls -la "$GITHUB_WORKSPACE/out/$SETUP"
 
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.NAME }}
           path: out/HivogramDesktop/
           retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SETUP }}
+          path: out/${{ env.SETUP }}
+          retention-days: 30
+          compression-level: 0
