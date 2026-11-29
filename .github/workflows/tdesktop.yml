@@ -164,6 +164,10 @@ jobs:
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
           if errorlevel 1 exit /b 1
           cmake --build ..\out --config %TD_CONFIG% --parallel
+          if errorlevel 1 (
+            echo Retrying with fewer jobs, cl can run out of heap space
+            cmake --build ..\out --config %TD_CONFIG% --parallel 2
+          )
           if errorlevel 1 exit /b 1
 
       - name: Collect
