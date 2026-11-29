@@ -1,5 +1,6 @@
 # Hivogram Desktop: Telegram Desktop (tdesktop/ of the private repo chvdbhcx-del/alltginone = pinned release + patches)
-# built for Windows x64 with Hivogram's API keys, auto-update and crash reports to Telegram off.
+# built for Windows x64 with Hivogram's API keys, Telegram's own auto-update and crash reports off
+# (Hivogram updates itself from the signed desktop-v* releases here, see hivogram/hivogram_update.cpp).
 #
 # The libraries (Qt, ffmpeg, openssl, …) take hours on the first run. Their folders are saved to the cache
 # even when the run stops half way, and prepare.py skips every library it already built, so a re-run continues.
@@ -11,6 +12,11 @@ on:
       ref:
         description: Branch of alltginone to build
         default: main
+      config:
+        description: Release (normal build) or Debug (quick test build)
+        type: choice
+        options: [Release, Debug]
+        default: Release
   # A push to main that changes .tdesktop-build-trigger builds the alltginone branch named on its first line.
   push:
     branches: [main]
@@ -31,9 +37,10 @@ jobs:
     timeout-minutes: 355
     env:
       PREPARE_PATH: Telegram/build/prepare/prepare.py
-      # Debug reuses the Debug-only library cache (about 1h20m per build). Release needs the
-      # libraries rebuilt in Release first (hours, once), then builds take the same time.
-      TD_CONFIG: Debug
+      # Release is the normal build. Its libraries (Debug + Release, as prepare.py builds them) have
+      # their own cache: the first Release run builds them (hours, may take a re-run), later ones reuse them.
+      # Debug is a quicker test build with the Debug-only library cache.
+      TD_CONFIG: ${{ inputs.config || 'Release' }}
     defaults:
       run:
         shell: cmd
@@ -95,6 +102,11 @@ jobs:
           echo "SDK=$SDK" >> "$GITHUB_ENV"
           echo "$(sha256sum "$TBUILD/tdesktop/$PREPARE_PATH" | awk '{ print $1 }')" > CACHE_KEY.txt
           echo "$SDK" >> CACHE_KEY.txt
+          # Debug keeps the old key (its cache already exists); Release gets its own.
+          [ "$TD_CONFIG" = Debug ] || echo "$TD_CONFIG" >> CACHE_KEY.txt
+          # The build number of this exe: the in-app updater offers releases with a larger one.
+          sed -i "s/^#define HIVOGRAM_BUILD .*/#define HIVOGRAM_BUILD ${{ github.run_number }}/" "$TBUILD/tdesktop/Telegram/SourceFiles/hivogram/hivogram_build.h"
+          grep -n "HIVOGRAM_BUILD" "$TBUILD/tdesktop/Telegram/SourceFiles/hivogram/hivogram_build.h"
           echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> "$GITHUB_ENV"
           sed -i '/CMAKE_${lang}_FLAGS_DEBUG_INIT/s/${_Zi}//' "$PROGRAMFILES"/CMake/share/cmake*/Modules/Platform/Windows-MSVC.cmake || true
 
