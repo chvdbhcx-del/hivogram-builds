@@ -11,10 +11,8 @@ on:
       ref:
         description: Branch of alltginone to build
         default: main
-  # TEMPORARY until this file is on main: a push of .tdesktop-build-trigger on the work branch starts a build
-  # of the branch named inside that file. Remove before merging.
+  # A push of .tdesktop-build-trigger starts a build of the alltginone branch named on its first line.
   push:
-    branches: [claude/project-thread-poa1js]
     paths: [.tdesktop-build-trigger]
 
 permissions:
@@ -27,6 +25,8 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      ref: ${{ steps.ref2.outputs.ref }}
     timeout-minutes: 355
     env:
       PREPARE_PATH: Telegram/build/prepare/prepare.py
@@ -207,3 +207,43 @@ jobs:
           path: out/${{ env.SETUP }}
           retention-days: 30
           compression-level: 0
+
+  # Only this job can write to the repo, and it runs none of the source's code
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: HivogramDesktop-*-setup-x64.exe
+          path: dl
+          merge-multiple: true
+      # Only the signer script of this repo (not the source)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: builds
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ needs.windows.outputs.ref }}
+          BUILD: ${{ github.run_number }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          cd dl && ls -l
+          SETUP=$(ls HivogramDesktop-*-setup-x64.exe | head -n1)
+          VERSION=$(sed -E 's/^HivogramDesktop-([0-9.]+)-build.*/\1/' <<<"$SETUP")
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Bad version '$VERSION'"; exit 1; }
+          TAG="desktop-v${VERSION}-build.${BUILD}"
+          sha256sum * > SHA256SUMS-desktop.txt
+          ../builds/.github/scripts/sign-sums.sh SHA256SUMS-desktop.txt "$TAG"
+          # A test build of another branch is a pre-release: the shared release skips those
+          PRE=""
+          [ "$REF" = main ] || PRE="--prerelease"
+          gh release create "$TAG" * $PRE \
+            --repo "$GITHUB_REPOSITORY" --latest=false \
+            --title "Hivogram Desktop ${VERSION}, сборка ${BUILD}" \
+            --notes "Windows 10/11 x64, на Telegram Desktop ${VERSION}: до 60 аккаунтов, «Кто написал», рассылки. Ключи Telegram вшиты. Ставится без прав администратора, удаление не трогает аккаунты. Ветка \`${REF}\`. Если SmartScreen ругается: «Подробнее» → «Выполнить в любом случае»."

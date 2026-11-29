@@ -82,6 +82,7 @@ pick("UNI",  "unigram-",  r"\.msixbundle$",             "Hivogram-UNI-{v}-build.
 pick("UNI",  "unigram-",  r"\.cer$",                    "Hivogram-UNI.cer")
 pick("Rust", "lite-",     r"-setup\.exe$",              "Hivogram-Rust-{v}-build.{b}-setup.exe")
 pick("Native", "android-", r"\.apk$",                  "Hivogram-Native-{v}-build.{b}.apk")
+pick("Desktop", "desktop-", r"-setup-x64\.exe$",       "Hivogram-Desktop-{v}-build.{b}-setup.exe")
 PY
 cat "$work/plan.tsv"
 
@@ -118,6 +119,7 @@ else
     if [ -n "$u" ]; then echo "- **UNI** ($(ver "$u")): \`$u\` — Windows 10/11, версия на Unigram, ставится в один клик."
     elif [ -n "$m" ]; then echo "- **UNI** ($(ver "$m")): \`$m\` — Windows 10/11, версия на Unigram. Сначала один раз поставь \`Hivogram-UNI.cer\`: «Установить сертификат» → «Локальный компьютер» → «Доверенные лица», потом двойной клик по \`.msixbundle\`."; fi
     r=$(line Rust); [ -n "$r" ] && echo "- **Rust** ($(ver "$r")): \`$r\` — Hivogram Lite, лёгкая версия для слабых ПК."
+    d=$(line Desktop); [ -n "$d" ] && echo "- **Desktop** ($(ver "$d")): \`$d\` — Windows 10/11, на свежем Telegram Desktop: до 60 аккаунтов, чат «Кто написал», рассылки."
   } > "$work/notes.md"
   cat "$work/notes.md"
 
@@ -140,7 +142,7 @@ rs.sort(key=lambda r: r.get("published_at") or "", reverse=True)
 seen = {}
 KEEP = {"android": 3}  # native Android (android-v…): the last 3 builds, every other app only its newest
 for r in rs:
-    m = re.match(r"(hivogram|lite|unigram|android)-v[0-9.]+-build\.\d+$", r["tag_name"])
+    m = re.match(r"(hivogram|lite|unigram|android|desktop)-v[0-9.]+-build\.\d+$", r["tag_name"])
     if not m: continue
     app = m.group(1)
     if seen.get(app, 0) >= KEEP.get(app, 1) and r["tag_name"] not in used: print(r["tag_name"])
