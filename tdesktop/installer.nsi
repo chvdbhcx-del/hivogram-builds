@@ -1,5 +1,6 @@
 ; Hivogram Desktop installer (NSIS 3). Per-user, no admin rights, like Telegram Desktop's own setup:
 ; installs to %APPDATA%\Hivogram Desktop, accounts (tdata) live next to the exe and are kept on uninstall.
+; Silent (/S) = in-app update: closes the running copy, installs, starts the new one.
 ; makensis -DVERSION=7.4.7 -DSRCDIR=<folder with HivogramDesktop.exe> -DOUTFILE=<setup.exe> installer.nsi
 Unicode true
 ManifestDPIAware true
@@ -61,6 +62,10 @@ Section "Install"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+
+  ; A silent run (/S) is the in-app update: open the new version when done.
+  IfSilent 0 +2
+    ExecShell "open" "$INSTDIR\${EXE}"
 SectionEnd
 
 Section "Uninstall"
