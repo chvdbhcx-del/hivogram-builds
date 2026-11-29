@@ -11,8 +11,9 @@ on:
       ref:
         description: Branch of alltginone to build
         default: main
-  # A push of .tdesktop-build-trigger starts a build of the alltginone branch named on its first line.
+  # A push to main that changes .tdesktop-build-trigger builds the alltginone branch named on its first line.
   push:
+    branches: [main]
     paths: [.tdesktop-build-trigger]
 
 permissions:
