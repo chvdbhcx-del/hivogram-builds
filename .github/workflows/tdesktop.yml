@@ -53,6 +53,14 @@ jobs:
           Write-Host ('{0:N1} GB free' -f ((Get-PSDrive C).Free / 1GB))
           exit 0
 
+      # Release cl processes need more memory than the runner's RAM: a large page file stops C1060
+      - name: Page file
+        uses: al-cheb/configure-pagefile-action@v1.4
+        with:
+          minimum-size: 16GB
+          maximum-size: 32GB
+          disk-root: "D:"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: builds
@@ -180,8 +188,9 @@ jobs:
           if errorlevel 1 exit /b 1
           cmake --build ..\out --config %TD_CONFIG% --parallel
           if errorlevel 1 (
-            echo Retrying with fewer jobs, cl can run out of heap space
-            cmake --build ..\out --config %TD_CONFIG% --parallel 2
+            echo Retrying one file at a time, cl can run out of heap space
+            rem /MP inside Telegram.vcxproj starts a cl per core whatever --parallel says: CL_MPCount=1 stops that.
+            cmake --build ..\out --config %TD_CONFIG% --parallel 1 -- /p:CL_MPCount=1
           )
           if errorlevel 1 exit /b 1
 
