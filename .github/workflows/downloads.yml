@@ -5,7 +5,7 @@
 name: Shared release
 on:
   workflow_run:
-    workflows: [Hivogram, Hivogram Lite, Publish a run]
+    workflows: [Hivogram, Hivogram Lite, Hivogram Desktop, Publish a run]
     types: [completed]
   release:
     types: [published]
