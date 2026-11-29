@@ -140,6 +140,8 @@ jobs:
         timeout-minutes: 300
         run: |
           set CARGO_INCREMENTAL=0
+          rem breakpad's Release part builds dump_syms, which needs ATL (not on the runner, not used by the app)
+          set SKIP_DUMPSYMS=1
           if "%TD_CONFIG%"=="Debug" (set PREPARE_ARGS=skip-release silent) else (set PREPARE_ARGS=silent)
           %TBUILD%\tdesktop\Telegram\build\prepare\win.bat %PREPARE_ARGS%
 
