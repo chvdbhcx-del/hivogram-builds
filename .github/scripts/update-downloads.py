@@ -51,6 +51,8 @@ if newest("", r"^Hivogram-UNI-.*-setup\.exe$")[0]:
 else:
     row("UNI", "Windows 10/11, версия на Unigram", "", r"^Hivogram-UNI-.*\.msixbundle$", ("сертификат", r"^Hivogram-UNI\.cer$"))
 row("Rust", "Windows, лёгкая версия для слабых ПК", "", r"^Hivogram-Rust-.*-setup\.exe$")
+if newest("", r"^Hivogram-Desktop-.*-setup\.exe$")[0]:
+    row("Desktop", "Windows 10/11, на Telegram Desktop: 60 аккаунтов, «Кто написал», рассылки", "", r"^Hivogram-Desktop-.*-setup\.exe$")
 
 table = "\n".join([
     "| | Что | Файл | Версия | Дата |",
