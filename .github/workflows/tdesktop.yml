@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # prune old tdesktop-* caches (warm_cache.py prune)
 
 concurrency:
   group: tdesktop
@@ -172,6 +173,21 @@ jobs:
           path: ${{ env.LibrariesPath }}
           key: tdesktop-libs-x64-${{ env.CACHE_KEY }}-${{ github.run_id }}
 
+      # The compiled objects of the last Release build: only sources that changed since then
+      # (our patches, usually) get compiled again, ~30 min instead of ~2.5 h.
+      - name: Restore compiled objects
+        id: warm
+        if: env.TD_CONFIG == 'Release'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.TBUILD }}\tdesktop\out
+          key: tdesktop-out-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: tdesktop-out-${{ env.CACHE_KEY }}-
+      - name: Keep unchanged sources older than their objects
+        if: steps.warm.outputs.cache-matched-key != ''
+        shell: bash
+        run: python -I builds/tdesktop/warm_cache.py restore "$TBUILD/tdesktop"
+
       - name: Build Hivogram Desktop
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -193,6 +209,24 @@ jobs:
             cmake --build ..\out --config %TD_CONFIG% --parallel 1 -- /p:CL_MPCount=1
           )
           if errorlevel 1 exit /b 1
+
+      - name: Save compiled objects
+        if: success() && env.TD_CONFIG == 'Release'
+        shell: bash
+        run: python -I builds/tdesktop/warm_cache.py save "$TBUILD/tdesktop"
+      - name: Upload compiled objects
+        if: success() && env.TD_CONFIG == 'Release'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.TBUILD }}\tdesktop\out
+          key: tdesktop-out-${{ env.CACHE_KEY }}-${{ github.run_id }}
+      # Only the newest cache of each kind stays, so the 10 GB limit never evicts the libraries.
+      - name: Prune old caches
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I builds/tdesktop/warm_cache.py prune "${{ github.repository }}" || true
 
       - name: Collect
         shell: bash
