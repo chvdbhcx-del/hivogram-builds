@@ -174,7 +174,8 @@ jobs:
           key: tdesktop-libs-x64-${{ env.CACHE_KEY }}-${{ github.run_id }}
 
       # The compiled objects of the last Release build: only sources that changed since then
-      # (our patches, usually) get compiled again, ~30 min instead of ~2.5 h.
+      # (our patches, usually) get compiled again, ~10 min instead of ~2.5 h. They are saved again
+      # (~15 min) only when the cache missed or more than 300 sources changed.
       - name: Restore compiled objects
         id: warm
         if: env.TD_CONFIG == 'Release'
@@ -211,11 +212,11 @@ jobs:
           if errorlevel 1 exit /b 1
 
       - name: Save compiled objects
-        if: success() && env.TD_CONFIG == 'Release'
+        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_CHANGED == '' || fromJSON(env.WARM_CHANGED) > 300)
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py save "$TBUILD/tdesktop"
       - name: Upload compiled objects
-        if: success() && env.TD_CONFIG == 'Release'
+        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_CHANGED == '' || fromJSON(env.WARM_CHANGED) > 300)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.TBUILD }}\tdesktop\out
