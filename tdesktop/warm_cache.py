@@ -61,6 +61,11 @@ def restore(root):
             changed += 1
             print('changed:', rel)
     print(f'{same} unchanged, {changed} changed or new')
+    # Saving the objects again takes ~15 min: only worth it after a big change.
+    env = os.environ.get('GITHUB_ENV')
+    if env:
+        with open(env, 'a') as f:
+            f.write(f'WARM_CHANGED={changed}\n')
 
 
 def prune(repo):
