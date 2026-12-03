@@ -127,7 +127,9 @@ jobs:
         job:
           - { name: dark, script: shoot.sh, theme: dark, screens: '' }
           - { name: light, script: shoot.sh, theme: light, screens: '' }
-          - { name: tap, script: explore.sh, theme: dark, screens: 'chats,settings,chat' }
+          - { name: tap-chats, script: explore.sh, theme: dark, screens: 'chats,queue' }
+          - { name: tap-settings, script: explore.sh, theme: dark, screens: 'settings,account' }
+          - { name: tap-chat, script: explore.sh, theme: dark, screens: 'chat,broadcasts,calls' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,7 +151,7 @@ jobs:
           OUT: shots
           THEME: ${{ matrix.job.theme }}
           SCREENS: ${{ matrix.job.screens }}
-          BUDGET_MIN: '30'
+          BUDGET_MIN: '40'
         with:
           api-level: 30
           target: google_apis
