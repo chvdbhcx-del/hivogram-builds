@@ -9,6 +9,7 @@ adb wait-for-device
 adb root; sleep 3; adb wait-for-device
 adb install -r -g "$APK" || exit 1
 [ "$THEME" = light ] && adb shell cmd uimode night no || adb shell cmd uimode night yes
+adb shell settings put system time_12_24 24
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter
 adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200
