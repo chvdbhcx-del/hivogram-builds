@@ -29,6 +29,10 @@ fi
 adb shell svc wifi disable
 adb shell svc data disable
 adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
+# warm-up start: demo accounts + theme get saved, so the first screen is already in the right theme
+adb shell am start -W -n $ACT --ez hivogram_demo true --es hivogram_screen chats --es hivogram_theme $THEME
+sleep 20
+adb shell am force-stop $PKG
 n=0
 for screen in ${SCREENS:-chats inbox queue inbox_sort crm group account account_switch account_actions calls settings prefs tabs accounts search broadcasts broadcast_new broadcast_edit broadcast_recipients broadcast_history templates template_edit chat_templates groups lock lock_revealed ghost history history_settings quiet ai business chat chat_menu}; do
   n=$((n+1))
