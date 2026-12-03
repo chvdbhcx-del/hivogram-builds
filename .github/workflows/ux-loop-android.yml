@@ -1,0 +1,165 @@
+# TEMPORARY: UI/UX improvement loop of native Android Hivogram (person's ask 2026-12-03, ≥100 cycles).
+# Every push of .ux-loop/request builds a fast x86_64 APK of the alltginone branch named there (native libs cached
+# by the jni tree hash, so only Java/Kotlin compiles) and shoots every demo screen in dark + light, plus a tap-through.
+# Remove before merging this branch.
+name: UX loop (Android native)
+
+on:
+  push:
+    branches: [claude/project-thread-kfaxf5]
+    paths: [.ux-loop/request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ux-loop-android
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: chvdbhcx-del/alltginone
+  ANDROID_NDK_VERSION: '27.2.12479018'
+  HIVOGRAM_BUILD: ${{ github.run_number }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      cycle: ${{ steps.req.outputs.cycle }}
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: builds
+          persist-credentials: false
+      - id: req
+        run: |
+          . builds/.ux-loop/request
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"; echo "cycle=$CYCLE" >> "$GITHUB_OUTPUT"
+          echo "Cycle $CYCLE, ref $REF" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ steps.req.outputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: src/android/upstream.env
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools'
+      - name: Cherrygram + Hivogram patches
+        working-directory: src
+        run: SUBMODULES=0 android/fetch-upstream.sh
+      - id: jni
+        working-directory: src/android/src
+        run: echo "key=uxloop-jni-x86_64-$(git rev-parse HEAD:TMessagesProj/jni)-$(git rev-parse HEAD:TMessagesProj/build.gradle)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: jnilibs
+          key: ${{ steps.jni.outputs.key }}
+      - name: SDK (+ NDK and submodules when native libs are not cached)
+        working-directory: src/android/src
+        run: |
+          if [ "${{ steps.cache.outputs.cache-hit }}" = true ]; then
+            sdkmanager --install "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          else
+            sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1" > /dev/null
+            git -c user.name=x -c user.email=x@x submodule update -q --init --recursive --depth 1 --jobs 8
+          fi
+      - name: Gradle tweaks
+        env:
+          PREBUILT: ${{ steps.cache.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: |
+          python3 builds/.github/ux-loop/prep-gradle.py src/android/src
+          if [ "$PREBUILT" = 1 ]; then
+            mkdir -p src/android/src/TMessagesProj/src/main/jniLibs/x86_64
+            cp jnilibs/*.so src/android/src/TMessagesProj/src/main/jniLibs/x86_64/
+          fi
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug" > /dev/null
+      - name: Gradle assemble
+        working-directory: src/android/src
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" :TMessagesProj_App:assembleAfatRelease
+      - name: Collect
+        run: |
+          mkdir -p out jnilibs
+          APK=$(find src/android/src/TMessagesProj_App/build/outputs/apk -name '*.apk' | head -n1)
+          cp "$APK" out/hivogram-uxloop.apk
+          if [ "${{ steps.cache.outputs.cache-hit }}" != true ]; then
+            find src/android/src/TMessagesProj/build/intermediates -path '*x86_64*' -name '*.so' -exec cp {} jnilibs/ \;
+            ls -l jnilibs
+          fi
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: jnilibs
+          key: ${{ steps.jni.outputs.key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uxloop-apk
+          path: out/*
+          retention-days: 3
+          compression-level: 0
+
+  shots:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { name: dark, script: shoot.sh, theme: dark, screens: '' }
+          - { name: light, script: shoot.sh, theme: light, screens: '' }
+          - { name: tap, script: explore.sh, theme: dark, screens: 'chats,settings,chat' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: uxloop-apk
+          path: apk
+      - name: Russian language file
+        run: curl -fsSL "https://translations.telegram.org/ru/android/export" -o ru.xml || echo "::warning::No ru.xml"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          OUT: shots
+          THEME: ${{ matrix.job.theme }}
+          SCREENS: ${{ matrix.job.screens }}
+          BUDGET_MIN: '30'
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: APK=$(ls apk/*.apk | head -n1) bash .github/ux-loop/${{ matrix.job.script }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: uxloop-c${{ needs.apk.outputs.cycle }}-${{ matrix.job.name }}
+          path: shots/*
+          retention-days: 7
