@@ -8,6 +8,7 @@ SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 
 !define APPNAME "Hivogram Desktop"
 !define EXE "HivogramDesktop.exe"
@@ -42,12 +43,87 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "GPLv3"
 !insertmacro MUI_LANGUAGE "English"
 
 
+Var Tries
+Var Log
+
+; Notes for the next "update does not install" report: <install dir>\hivogram_update\install.log
+Function LogLine
+  Exch $0
+  CreateDirectory "$INSTDIR\hivogram_update"
+  FileOpen $Log "$INSTDIR\hivogram_update\install.log" a
+  ${If} $Log != ""
+    FileSeek $Log 0 END
+    FileWrite $Log "${VERSION}: $0$\r$\n"
+    FileClose $Log
+  ${EndIf}
+  Pop $0
+FunctionEnd
+!macro Log text
+  Push "${text}"
+  Call LogLine
+!macroend
+
+; Old setups gave a killed copy 0.5 s to go away and then wrote the exe. A copy with many accounts
+; takes longer to exit, the exe was still locked, the silent update skipped the file without a word
+; and started the old build again. Now: wait until the old exe can really be deleted (up to 60 s),
+; else move it aside (Windows lets a running exe be renamed) and write the new one in its place.
+Function RemoveOldExe
+  Delete "$INSTDIR\${EXE}.old"
+  StrCpy $Tries 0
+  ${DoWhile} ${FileExists} "$INSTDIR\${EXE}"
+    nsExec::Exec 'taskkill /IM ${EXE} /F'
+    Pop $0
+    ClearErrors
+    Delete "$INSTDIR\${EXE}"
+    ${IfNot} ${FileExists} "$INSTDIR\${EXE}"
+      ${Break}
+    ${EndIf}
+    IntOp $Tries $Tries + 1
+    ${If} $Tries >= 120
+      ${Break}
+    ${EndIf}
+    Sleep 500
+  ${Loop}
+  ${If} ${FileExists} "$INSTDIR\${EXE}"
+    !insertmacro Log "old exe still locked after 60 s, moving it aside"
+    Rename "$INSTDIR\${EXE}" "$INSTDIR\${EXE}.old"
+  ${ElseIf} $Tries > 0
+    !insertmacro Log "old exe went away after $Tries tries"
+  ${EndIf}
+FunctionEnd
+
 Section "Install"
-  ; A running copy keeps the exe locked.
-  nsExec::Exec 'taskkill /IM ${EXE} /F'
-  Sleep 500
   SetOutPath "$INSTDIR"
+  ${Do}
+    Call RemoveOldExe
+    ${IfNot} ${FileExists} "$INSTDIR\${EXE}"
+      ${Break}
+    ${EndIf}
+    !insertmacro Log "cannot replace $INSTDIR\${EXE}"
+    ${If} ${Silent}
+      ; Keep the person working on the old build; the in-app box offers the update again.
+      ExecShell "open" "$INSTDIR\${EXE}"
+      Abort
+    ${EndIf}
+    ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Hivogram Desktop всё ещё запущен и не даёт заменить файл.$\r$\nЗакройте его (значок в трее → Выйти) и нажмите «Повтор».$\r$\n$\r$\nHivogram Desktop is still running. Quit it from the tray and press Retry." IDCANCEL`
+      Abort
+    ${EndIf}
+  ${Loop}
+  ClearErrors
   File "${SRCDIR}\${EXE}"
+  ${If} ${Errors}
+  ${OrIfNot} ${FileExists} "$INSTDIR\${EXE}"
+    !insertmacro Log "writing the new exe failed"
+    ${If} ${FileExists} "$INSTDIR\${EXE}.old"
+      Rename "$INSTDIR\${EXE}.old" "$INSTDIR\${EXE}"
+    ${EndIf}
+    ${IfNot} ${Silent}
+      MessageBox MB_OK|MB_ICONSTOP "Не удалось записать $INSTDIR\${EXE}.$\r$\nCould not write $INSTDIR\${EXE}." /SD IDOK
+    ${EndIf}
+    ExecShell "open" "$INSTDIR\${EXE}"
+    Abort
+  ${EndIf}
+  !insertmacro Log "installed"
   File /oname=LICENSE.txt "${SRCDIR}\LICENSE.txt"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
@@ -72,6 +148,7 @@ Section "Uninstall"
   nsExec::Exec 'taskkill /IM ${EXE} /F'
   Sleep 500
   Delete "$INSTDIR\${EXE}"
+  Delete "$INSTDIR\${EXE}.old"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\Uninstall.exe"
   Delete "$SMPROGRAMS\${APPNAME}.lnk"
