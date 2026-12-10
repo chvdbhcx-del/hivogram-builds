@@ -144,6 +144,25 @@ jobs:
           key: tdesktop-libs-x64-${{ env.CACHE_KEY }}-${{ github.run_id }}
           restore-keys: tdesktop-libs-x64-${{ env.CACHE_KEY }}-
 
+      # serde 1.0.229, pinned exactly by wallet-engine, was yanked from crates.io, so tdesktop_rust
+      # cannot resolve it any more: the wallet-engine patch gets one more hunk pinning 1.0.230
+      # (a changed patch makes prepare.py re-clone wallet-engine and rebuild tdesktop_rust).
+      # Trim deletes the Rust sources of tlottie / wallet-engine while their stage keys stay valid:
+      # while tdesktop_rust is not built yet their keys go, so both are cloned again.
+      - name: Rust libraries can be rebuilt
+        shell: bash
+        run: |
+          L="$(cygpath -u "$LibrariesPath")"
+          P="$L/patches/wallet-engine.patch"
+          if [ -f "$P" ] && ! grep -q '"=1.0.230"' "$P"; then
+            cat builds/tdesktop/wallet-engine-serde.diff >> "$P"
+            echo "wallet-engine.patch: serde pinned to 1.0.230"
+          fi
+          if [ ! -f "$L/tdesktop_rust/out/lib/tdesktop_rust.lib" ]; then
+            rm -f "$L/cache_keys/tlottie" "$L/cache_keys/wallet-engine"
+            echo "tdesktop_rust not built: tlottie and wallet-engine are cloned again"
+          fi
+
       - name: Libraries (hours on the first run)
         id: libs
         timeout-minutes: 300
