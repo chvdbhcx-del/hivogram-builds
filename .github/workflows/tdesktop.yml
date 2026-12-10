@@ -154,8 +154,11 @@ jobs:
         run: |
           L="$(cygpath -u "$LibrariesPath")"
           P="$L/patches/wallet-engine.patch"
-          if [ -f "$P" ] && ! grep -q '"=1.0.230"' "$P"; then
-            cat builds/tdesktop/wallet-engine-serde.diff >> "$P"
+          if [ -f "$P" ]; then
+            # Drop a hunk appended before (an older run appended it with the CRLF line ends of
+            # this Windows checkout, which git apply refuses) and append it again with LF.
+            sed -i '/^diff --git a\/Cargo.toml b\/Cargo.toml/,$d' "$P"
+            tr -d '\r' < builds/tdesktop/wallet-engine-serde.diff >> "$P"
             echo "wallet-engine.patch: serde pinned to 1.0.230"
           fi
           if [ ! -f "$L/tdesktop_rust/out/lib/tdesktop_rust.lib" ]; then
