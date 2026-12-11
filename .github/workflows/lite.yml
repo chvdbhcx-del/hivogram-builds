@@ -63,10 +63,11 @@ jobs:
         with:
           workspaces: src/lite
           key: lite-windows
-      # A prebuilt binary (cargo-binstall) instead of compiling cargo-packager on every run
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-        with:
-          tool: cargo-packager@0.11.8
+      # cargo-packager from source: taiki-e/install-action fails on the current
+      # windows-latest image ("bash startup failure", actions/partner-runner-images#169)
+      - name: Install cargo-packager
+        shell: pwsh
+        run: cargo install cargo-packager --version 0.11.8 --locked
       - name: cargo build (core/build.rs bakes the keys in)
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
