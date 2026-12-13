@@ -25,7 +25,7 @@ GRIDS = {
     'grid-desktop-main': ('desk', 2, [
         ('desktop-inbox', '«Входящие»'),
         ('desktop-broadcasts', 'Рассылки'),
-        ('desktop-call', 'Звонок на другой аккаунт'),
+        ('desktop-sleep', 'Спящий режим'),
         ('desktop-settings', 'Настройки'),
     ]),
     'grid-phone-main': ('phone', 4, [
