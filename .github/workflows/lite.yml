@@ -22,7 +22,7 @@ env:
   HIVOGRAM_BUILD: ${{ github.run_number }}
 
 jobs:
-  # Lite's core tests and clippy first: nothing is built or published when they fail
+  # Lite's core tests and clippy, at the same time as the build: nothing is published unless they pass
   check:
     uses: ./.github/workflows/check.yml
     with:
@@ -32,7 +32,6 @@ jobs:
       SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
 
   windows:
-    needs: check
     runs-on: windows-latest
     timeout-minutes: 90
     defaults:
@@ -95,7 +94,7 @@ jobs:
 
   # Only this job can write to the repo, and it runs none of the source's code
   release:
-    needs: windows
+    needs: [check, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

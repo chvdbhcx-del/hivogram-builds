@@ -29,6 +29,10 @@ env:
   SOURCE_REPO: chvdbhcx-del/alltginone
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: '0'
+  # The shell's release profile is fat LTO with 1 codegen unit: its last step runs on one core for ~5 min of the
+  # ~9 min Rust build. Thin LTO with 16 units uses all cores; the exe/APK get a little bigger, not slower.
+  CARGO_PROFILE_RELEASE_LTO: thin
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
   NODE_VERSION: '24'
   ANDROID_NDK_VERSION: '27.2.12479018'
   # Web A's tsc/eslint/vite need more heap (client/.npmrc overrides NODE_OPTIONS)
@@ -38,7 +42,8 @@ env:
   HIVOGRAM_BUILD: ${{ github.run_number }}
 
 jobs:
-  # fmt, clippy, tests and the host build of the source first: nothing below runs (or publishes) when they fail
+  # fmt, clippy, tests and the host build of the source. The builds below run at the same time (the check takes
+  # ~2 min of a ~10 min build), but nothing is published unless it passed: release needs check == success.
   check:
     uses: ./.github/workflows/check.yml
     with:
@@ -50,7 +55,6 @@ jobs:
   # Web A + host → dist/ ONCE for the exe and the APK (they embed the same files); the web app (pages) builds its own
   # variant with HIVOGRAM_WEB=1 (browser push), so it is not shared.
   web:
-    needs: check
     if: contains(inputs.targets, 'windows') || contains(inputs.targets, 'android')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -103,7 +107,7 @@ jobs:
           if-no-files-found: error
 
   windows:
-    needs: [check, web]
+    needs: web
     if: contains(inputs.targets, 'windows')
     runs-on: windows-latest
     timeout-minutes: 90
@@ -178,7 +182,7 @@ jobs:
           if-no-files-found: error
 
   android:
-    needs: [check, web]
+    needs: web
     if: contains(inputs.targets, 'android')
     runs-on: ubuntu-latest
     timeout-minutes: 90

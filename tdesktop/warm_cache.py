@@ -6,14 +6,21 @@ objects restored from the cache and MSBuild would compile everything again.
 gives every file whose hash did not change an old modification time, so only
 changed files (and what includes them) get compiled.
 
-`prune` deletes all but the newest cache of each tdesktop-* family, so the
-repository's 10 GB cache limit never pushes out the libraries cache.
+`mark` (just before the build) and `rebuilt` (after it) count the objects the
+build had to compile again, so the workflow refreshes the cached objects when
+that number is large, not only when many sources changed: 70 changed sources
+(a header included everywhere) once meant 805 objects and ~2 h, run after run.
+
+`prune` deletes all but the newest cache of each family (tdesktop-*, Rust
+caches v0-rust-*, ccache-*), so the repository's 10 GB cache limit never
+pushes out the libraries or the compiled objects.
 """
 import hashlib
 import json
 import os
 import subprocess
 import sys
+import time
 
 OLD = 978307200  # 2001-01-01: older than any object file.
 MANIFEST = 'hivogram_sources.json'
@@ -68,6 +75,39 @@ def restore(root):
             f.write(f'WARM_CHANGED={changed}\n')
 
 
+def env_out(line):
+    env = os.environ.get('GITHUB_ENV')
+    if env:
+        with open(env, 'a') as f:
+            f.write(line + '\n')
+    print(line)
+
+
+def mark(_root):
+    env_out(f'WARM_START={int(time.time())}')
+
+
+def rebuilt(root):
+    start = int(os.environ.get('WARM_START') or 0)
+    count = 0
+    for base, _dirs, names in os.walk(os.path.join(root, 'out')):
+        for name in names:
+            if name.endswith('.obj') and os.path.getmtime(os.path.join(base, name)) > start:
+                count += 1
+    env_out(f'WARM_REBUILT={count}')
+
+
+def family(key):
+    """Caches that replace each other: every key of a family but the newest is stale."""
+    if key.startswith('v0-rust-'):
+        # Swatinem/rust-cache: v0-rust-<key>-<job>-<os>-<arch>-<env hash>-<lock hash>
+        return key.rsplit('-', 2)[0]
+    if key.startswith(('tdesktop-', 'ccache-')):
+        # <name>-<run id>
+        return key.rsplit('-', 1)[0]
+    return None
+
+
 def prune(repo):
     def api(*args):
         return subprocess.run(['gh', 'api', *args], check=True, capture_output=True, text=True).stdout
@@ -79,20 +119,19 @@ def prune(repo):
         if len(data.get('actions_caches', [])) < 100:
             break
         page += 1
+    # Caches belong to a branch (ref): a family is pruned within its branch only
+    group = lambda cache: (cache.get('ref'), family(cache['key']))
     newest = {}
     for cache in caches:
-        key = cache['key']
-        if not key.startswith('tdesktop-'):
+        if family(cache['key']) is None:
             continue
-        family = key.rsplit('-', 1)[0]
-        if family not in newest or cache['created_at'] > newest[family]['created_at']:
-            newest[family] = cache
+        g = group(cache)
+        if g not in newest or cache['created_at'] > newest[g]['created_at']:
+            newest[g] = cache
     freed = 0
     for cache in caches:
         key = cache['key']
-        if not key.startswith('tdesktop-'):
-            continue
-        if newest[key.rsplit('-', 1)[0]]['id'] == cache['id']:
+        if family(key) is None or newest[group(cache)]['id'] == cache['id']:
             continue
         api('-X', 'DELETE', f'repos/{repo}/actions/caches/{cache["id"]}')
         freed += cache.get('size_in_bytes', 0)
@@ -101,4 +140,4 @@ def prune(repo):
 
 
 if __name__ == '__main__':
-    {'save': save, 'restore': restore, 'prune': prune}[sys.argv[1]](sys.argv[2])
+    {'save': save, 'restore': restore, 'mark': mark, 'rebuilt': rebuilt, 'prune': prune}[sys.argv[1]](sys.argv[2])

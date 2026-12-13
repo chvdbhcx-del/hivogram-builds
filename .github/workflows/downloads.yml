@@ -19,6 +19,7 @@ on:
         default: false
 permissions:
   contents: write
+  actions: write # prune stale caches
 concurrency:
   group: shared-release
   cancel-in-progress: false
@@ -35,6 +36,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
+      # Every build saves a new cache and the repo has 10 GB: keep only the newest of each kind (Rust caches of
+      # every build, Desktop's libraries and objects, Android's ccache), so GitHub never evicts the big ones.
+      - name: Prune stale caches
+        run: python3 -I tdesktop/warm_cache.py prune "$GH_REPO" || echo "::warning::Could not prune the caches"
       # Builds before the fix in hivogram.yml put the intermediate dist.tgz into their release: remove it
       - name: Drop stray dist.tgz
         run: |
