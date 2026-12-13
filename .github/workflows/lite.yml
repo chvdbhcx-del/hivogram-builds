@@ -50,6 +50,7 @@ jobs:
       # Real-time scanning of every file rustc writes slows Windows builds down a lot
       - name: Defender off for the build
         shell: pwsh
+        working-directory: .
         run: |
           Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, AntivirusEnabled | Format-List
           Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
