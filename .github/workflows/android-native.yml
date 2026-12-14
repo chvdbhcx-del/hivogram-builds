@@ -70,6 +70,26 @@ jobs:
         run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1" > /dev/null
       - name: Cherrygram + Hivogram patches
         run: android/fetch-upstream.sh
+      # ~45 of the ~52 min are the C++ (tgnet, tgcalls, webrtc …) for 4 ABIs, ~10 min each; our patches almost never
+      # touch it. ccache keeps the compiled objects between runs (CMake ≥ 3.17 reads the *_COMPILER_LAUNCHER
+      # variables from the environment). The NDK is installed fresh every run, so the compiler is checked by content.
+      - name: ccache
+        run: |
+          sudo apt-get install -y --no-install-recommends ccache > /dev/null
+          {
+            echo "CCACHE_DIR=$HOME/.ccache"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_MAXSIZE=1500M"
+            echo "CCACHE_SLOPPINESS=time_macros"
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          } >> "$GITHUB_ENV"
+      - name: Restore ccache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.ccache
+          key: ccache-android-native-${{ github.run_id }}
+          restore-keys: ccache-android-native-
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -100,7 +120,19 @@ jobs:
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
+          ccache -z > /dev/null
           ./gradlew --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" :TMessagesProj_App:assembleAfatRelease
+      - name: ccache stats
+        if: always()
+        run: ccache -s | tee -a "$GITHUB_STEP_SUMMARY"
+      # Saved even after a failed build: what compiled is reused next time. Older ccache-* caches are pruned
+      # by the shared release workflow, only the newest stays.
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.ccache
+          key: ccache-android-native-${{ github.run_id }}
       - name: Collect
         run: |
           VERSION=$(grep -E '^APP_VERSION_NAME_HIVOGRAM=' android/src/gradle.properties | cut -d= -f2)
