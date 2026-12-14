@@ -109,6 +109,9 @@ jobs:
             src -> target
             src/lite -> target
           key: check
+          # Only a check of main saves (~1.4 GB). PR checks used to save one per branch/Cargo.lock: they filled the
+          # repo's 10 GB cache and GitHub evicted the Desktop object cache (2+ h rebuilds) and the exe/APK Rust caches.
+          save-if: ${{ inputs.ref == 'main' && inputs.status_sha == '' }}
       - name: Versions match?
         env:
           REF: ${{ inputs.ref }}

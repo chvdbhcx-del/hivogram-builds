@@ -8,12 +8,23 @@ on:
       ref:
         description: Branch of alltginone to build
         default: main
+      publish:
+        description: Publish a release (false = test build, artifact only)
+        type: boolean
+        default: true
+      cargo_config:
+        description: (test builds) extra cargo --config, e.g. profile.release.codegen-units=64
+        default: ''
+      rustc_args:
+        description: (test builds) rustc flags for the hivogram-lite crate only, e.g. -Zthreads=4 (unstable flags allowed)
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: lite
+  # test builds (publish = false) don't hold up the real ones
+  group: ${{ inputs.publish && 'lite' || format('lite-test-{0}', github.run_id) }}
   cancel-in-progress: false
 
 env:
@@ -22,7 +33,7 @@ env:
   HIVOGRAM_BUILD: ${{ github.run_number }}
 
 jobs:
-  # Lite's core tests and clippy first: nothing is built or published when they fail
+  # Lite's core tests and clippy, at the same time as the build: nothing is published unless they pass
   check:
     uses: ./.github/workflows/check.yml
     with:
@@ -32,7 +43,6 @@ jobs:
       SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
 
   windows:
-    needs: check
     runs-on: windows-latest
     timeout-minutes: 90
     defaults:
@@ -40,6 +50,15 @@ jobs:
         working-directory: src/lite
         shell: bash
     steps:
+      # Real-time scanning of every file rustc writes slows Windows builds down a lot
+      - name: Defender off for the build
+        shell: pwsh
+        working-directory: .
+        run: |
+          Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, AntivirusEnabled | Format-List
+          Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+          Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup" -ErrorAction SilentlyContinue
+          exit 0
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: chvdbhcx-del/alltginone
@@ -72,7 +91,25 @@ jobs:
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: cargo build --release --locked -p hivogram-lite --target x86_64-pc-windows-msvc
+          CARGO_CONFIG: ${{ inputs.cargo_config }}
+          RUSTC_ARGS: ${{ inputs.rustc_args }}
+        run: |
+          EXTRA=()
+          [ -z "$CARGO_CONFIG" ] || EXTRA=(--config "$CARGO_CONFIG")
+          # --timings: per-crate times (frontend vs codegen) in the cargo-timings artifact
+          if [ -z "$RUSTC_ARGS" ]; then
+            cargo build --release --locked -p hivogram-lite --target x86_64-pc-windows-msvc --timings "${EXTRA[@]}"
+          else
+            # test builds only: flags for the last crate, the dependencies stay as cached
+            read -ra ARGS <<<"$RUSTC_ARGS"
+            RUSTC_BOOTSTRAP=1 cargo rustc --release --locked -p hivogram-lite --bin hivogram-lite --target x86_64-pc-windows-msvc --timings "${EXTRA[@]}" -- "${ARGS[@]}"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lite-cargo-timings
+          path: src/lite/target/cargo-timings/cargo-timing.html
+          retention-days: 7
+          if-no-files-found: ignore
       - working-directory: src/lite/native
         run: cargo packager --release --target x86_64-pc-windows-msvc --formats nsis
       - name: Collect
@@ -95,7 +132,8 @@ jobs:
 
   # Only this job can write to the repo, and it runs none of the source's code
   release:
-    needs: windows
+    needs: [check, windows]
+    if: inputs.publish
     runs-on: ubuntu-latest
     permissions:
       contents: write

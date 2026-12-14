@@ -46,12 +46,18 @@ jobs:
       run:
         shell: cmd
     steps:
-      - name: Free disk space
+      # Remove-Item took ~7 min here. `rd /s /q` is much faster, and it runs in the background while the sources
+      # are fetched and the library caches restored; "Wait for the disk cleanup" waits before the big restore.
+      - name: Free disk space (in the background)
         shell: pwsh
         run: |
-          Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "C:\Program Files\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL", "C:\ghcup", "C:\Program Files\LLVM", "C:\vcpkg", "C:\selenium", "C:\Program Files\R", "C:\rtools*" -Recurse -Force -ErrorAction SilentlyContinue
-          Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_* -Recurse -Force -ErrorAction SilentlyContinue
-          Write-Host ('{0:N1} GB free' -f ((Get-PSDrive C).Free / 1GB))
+          Write-Host ('{0:N1} GB free before' -f ((Get-PSDrive C).Free / 1GB))
+          $dirs = "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "C:\Program Files\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL", "C:\ghcup", "C:\Program Files\LLVM", "C:\vcpkg", "C:\selenium", "C:\Program Files\R", "C:\rtools*", "C:\hostedtoolcache\windows\Go*", "C:\hostedtoolcache\windows\Ruby*", "C:\hostedtoolcache\windows\PyPy*", "C:\hostedtoolcache\windows\Java_*"
+          $ids = foreach ($d in (Resolve-Path $dirs -ErrorAction SilentlyContinue)) {
+            (Start-Process cmd.exe -ArgumentList '/d', '/c', "rd /s /q `"$($d.Path)`"" -WindowStyle Hidden -PassThru).Id
+          }
+          ($ids -join ',') | Out-File -Encoding ascii "$env:RUNNER_TEMP\cleanup-pids.txt"
+          Write-Host "Deleting $(@($ids).Count) folders in the background"
           exit 0
 
       # Release cl processes need more memory than the runner's RAM: a large page file stops C1060
@@ -149,6 +155,11 @@ jobs:
       # (a changed patch makes prepare.py re-clone wallet-engine and rebuild tdesktop_rust).
       # Trim deletes the Rust sources of tlottie / wallet-engine while their stage keys stay valid:
       # while tdesktop_rust is not built yet their keys go, so both are cloned again.
+      # Fingerprint of the built library stages: the caches are saved again only when a stage was (re)built
+      - name: Library stages before
+        shell: bash
+        run: echo "LIBS_KEYS_BEFORE=$(cd "$(cygpath -u "$TBUILD")" && find Libraries/win64/cache_keys ThirdParty/cache_keys -type f -exec sha1sum {} + 2>/dev/null | sort | sha1sum | cut -c1-40)" >> "$GITHUB_ENV"
+
       - name: Rust libraries can be rebuilt
         shell: bash
         run: |
@@ -181,23 +192,44 @@ jobs:
         shell: bash
         run: find "$LibrariesPath" '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' ')' -type f ')' -o -empty ')' -delete || true
 
-      # Saved even when the libraries step failed or timed out: the next run picks up where this one stopped
-      - name: Save ThirdParty
+      - name: Library stages after
         if: always()
+        shell: bash
+        run: echo "LIBS_KEYS_AFTER=$(cd "$(cygpath -u "$TBUILD")" && find Libraries/win64/cache_keys ThirdParty/cache_keys -type f -exec sha1sum {} + 2>/dev/null | sort | sha1sum | cut -c1-40)" >> "$GITHUB_ENV"
+
+      # Saved even when the libraries step failed or timed out: the next run picks up where this one stopped.
+      # Not saved when nothing was rebuilt (1.6 GB of the same files every run pushed other caches out).
+      - name: Save ThirdParty
+        if: always() && (steps.libs.outcome != 'success' || env.LIBS_KEYS_BEFORE != env.LIBS_KEYS_AFTER)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.TBUILD }}\ThirdParty
           key: tdesktop-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}
       - name: Save libraries
-        if: always()
+        if: always() && (steps.libs.outcome != 'success' || env.LIBS_KEYS_BEFORE != env.LIBS_KEYS_AFTER)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.LibrariesPath }}
           key: tdesktop-libs-x64-${{ env.CACHE_KEY }}-${{ github.run_id }}
 
+      - name: Wait for the disk cleanup
+        if: always()
+        shell: pwsh
+        run: |
+          $f = "$env:RUNNER_TEMP\cleanup-pids.txt"
+          if (Test-Path $f) {
+            foreach ($id in ((Get-Content $f) -split ',' | Where-Object { $_ })) {
+              $p = Get-Process -Id $id -ErrorAction SilentlyContinue
+              if ($p) { $p.WaitForExit() }
+            }
+          }
+          Write-Host ('{0:N1} GB free' -f ((Get-PSDrive C).Free / 1GB))
+          exit 0
+
       # The compiled objects of the last Release build: only sources that changed since then
       # (our patches, usually) get compiled again, ~10 min instead of ~2.5 h. They are saved again
-      # (~15 min) only when the cache missed or more than 300 sources changed.
+      # (~15 min) when the cache missed or the build compiled more than 150 objects again: one header
+      # included everywhere means hundreds of objects, and without a fresh save every later run repeats them.
       - name: Restore compiled objects
         id: warm
         if: env.TD_CONFIG == 'Release'
@@ -210,6 +242,11 @@ jobs:
         if: steps.warm.outputs.cache-matched-key != ''
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py restore "$TBUILD/tdesktop"
+
+      - name: Build start
+        if: steps.warm.outputs.cache-matched-key != ''
+        shell: bash
+        run: python -I builds/tdesktop/warm_cache.py mark .
 
       - name: Build Hivogram Desktop
         env:
@@ -233,17 +270,23 @@ jobs:
           )
           if errorlevel 1 exit /b 1
 
+      - name: Objects compiled again
+        if: success() && env.WARM_START != ''
+        shell: bash
+        run: python -I builds/tdesktop/warm_cache.py rebuilt "$TBUILD/tdesktop"
+
       - name: Save compiled objects
-        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_CHANGED == '' || fromJSON(env.WARM_CHANGED) > 300)
+        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py save "$TBUILD/tdesktop"
       - name: Upload compiled objects
-        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_CHANGED == '' || fromJSON(env.WARM_CHANGED) > 300)
+        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.TBUILD }}\tdesktop\out
           key: tdesktop-out-${{ env.CACHE_KEY }}-${{ github.run_id }}
-      # Only the newest cache of each kind stays, so the 10 GB limit never evicts the libraries.
+      # Only the newest cache of each kind stays (also the Rust caches of the other builds), so the 10 GB
+      # limit never evicts the libraries or the objects.
       - name: Prune old caches
         if: always()
         shell: bash
