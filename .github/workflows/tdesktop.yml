@@ -218,9 +218,14 @@ jobs:
         run: |
           $f = "$env:RUNNER_TEMP\cleanup-pids.txt"
           if (Test-Path $f) {
+            # At most 15 min in all, and only for cmd.exe: a stuck rd or a PID reused by another
+            # process once held a release build here for 45 min. Leftovers keep deleting in the background.
+            $deadline = (Get-Date).AddMinutes(15)
             foreach ($id in ((Get-Content $f) -split ',' | Where-Object { $_ })) {
               $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-              if ($p) { $p.WaitForExit() }
+              if (-not $p -or $p.ProcessName -ne 'cmd') { continue }
+              $left = [int][Math]::Max(0, ($deadline - (Get-Date)).TotalMilliseconds)
+              if (-not $p.WaitForExit($left)) { Write-Host "cleanup $id still running, going on"; break }
             }
           }
           Write-Host ('{0:N1} GB free' -f ((Get-PSDrive C).Free / 1GB))
