@@ -102,6 +102,9 @@ def family(key):
     if key.startswith('v0-rust-'):
         # Swatinem/rust-cache: v0-rust-<key>-<job>-<os>-<arch>-<env hash>-<lock hash>
         return key.rsplit('-', 2)[0]
+    if key.startswith('apt-'):
+        # apt-<name>-<image os>-<image version>: one per runner image
+        return key.rsplit('-', 1)[0]
     if key.startswith(('tdesktop-', 'ccache-')):
         # <name>-<run id>
         return key.rsplit('-', 1)[0]

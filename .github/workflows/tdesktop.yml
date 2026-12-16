@@ -26,8 +26,11 @@ permissions:
   contents: read
   actions: write # prune old tdesktop-* caches (warm_cache.py prune)
 
+# Each run on its own (2026-12-16): a second build used to wait for the first one (~30 min) before it even started.
+# Parallel runs share the caches read-only and each saves under its own run id; the shared release and the
+# in-app updater take the highest build number, whichever run finishes first.
 concurrency:
-  group: tdesktop
+  group: tdesktop-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

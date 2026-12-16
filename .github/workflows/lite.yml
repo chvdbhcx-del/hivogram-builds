@@ -22,9 +22,10 @@ on:
 permissions:
   contents: read
 
+# Each run on its own (2026-12-16): a second build no longer waits ~15 min for the first. The shared release and
+# the in-app updater take the highest build number, whichever run finishes first.
 concurrency:
-  # test builds (publish = false) don't hold up the real ones
-  group: ${{ inputs.publish && 'lite' || format('lite-test-{0}', github.run_id) }}
+  group: lite-${{ github.run_id }}
   cancel-in-progress: false
 
 env:
