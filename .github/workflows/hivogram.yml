@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # windows/android pick up dist/ of the web job while it runs
 
 concurrency:
   group: hivogram-${{ inputs.targets }}
@@ -107,7 +108,7 @@ jobs:
           if-no-files-found: error
 
   windows:
-    needs: web
+    # no `needs: web`: see "Wait for dist/ of the web job"
     if: contains(inputs.targets, 'windows')
     runs-on: windows-latest
     timeout-minutes: 90
@@ -153,10 +154,26 @@ jobs:
           # every file that carries the version must carry the same one (refs before the check have no script)
           if [ -f scripts/check-versions.mjs ]; then node scripts/check-versions.mjs; else echo "::warning::No scripts/check-versions.mjs on $REF"; fi
       - run: npm ci --no-audit --no-fund
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: web-dist
-          path: src
+      # This job starts together with the web job (toolchain, Rust cache and npm ci meanwhile) and takes its dist/
+      # as soon as it is uploaded, instead of waiting for the whole web job before even starting (~2 min).
+      - name: Wait for dist/ of the web job
+        shell: bash
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 240); do
+            ID=$(gh api "$API/artifacts?name=web-dist" --jq '.artifacts[0].id // empty')
+            if [ -n "$ID" ]; then
+              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name web-dist --dir src
+              ls -l src/dist.tgz && echo "dist.tgz after ~$((i * 5)) s" && exit 0
+            fi
+            WEB=$(gh api "$API/jobs?per_page=100" --jq '.jobs[] | select(.name == "web") | .conclusion // empty')
+            case "$WEB" in failure|cancelled|skipped) echo "::error::The web job ended: $WEB"; exit 1 ;; esac
+            sleep 5
+          done
+          echo "::error::No dist/ from the web job after 20 min"; exit 1
       - name: dist/ from the web job
         shell: bash
         run: mkdir -p dist && tar -C dist -xzf dist.tgz && rm dist.tgz && ls dist | head
@@ -182,7 +199,7 @@ jobs:
           if-no-files-found: error
 
   android:
-    needs: web
+    # no `needs: web`: see "Wait for dist/ of the web job"
     if: contains(inputs.targets, 'android')
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -245,10 +262,26 @@ jobs:
           # every file that carries the version must carry the same one (refs before the check have no script)
           if [ -f scripts/check-versions.mjs ]; then node scripts/check-versions.mjs; else echo "::warning::No scripts/check-versions.mjs on $REF"; fi
       - run: npm ci --no-audit --no-fund
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: web-dist
-          path: src
+      # This job starts together with the web job (toolchain, Rust cache and npm ci meanwhile) and takes its dist/
+      # as soon as it is uploaded, instead of waiting for the whole web job before even starting (~2 min).
+      - name: Wait for dist/ of the web job
+        shell: bash
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for i in $(seq 1 240); do
+            ID=$(gh api "$API/artifacts?name=web-dist" --jq '.artifacts[0].id // empty')
+            if [ -n "$ID" ]; then
+              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name web-dist --dir src
+              ls -l src/dist.tgz && echo "dist.tgz after ~$((i * 5)) s" && exit 0
+            fi
+            WEB=$(gh api "$API/jobs?per_page=100" --jq '.jobs[] | select(.name == "web") | .conclusion // empty')
+            case "$WEB" in failure|cancelled|skipped) echo "::error::The web job ended: $WEB"; exit 1 ;; esac
+            sleep 5
+          done
+          echo "::error::No dist/ from the web job after 20 min"; exit 1
       - name: dist/ from the web job
         run: mkdir -p dist && tar -C dist -xzf dist.tgz && rm dist.tgz && ls dist | head
       - name: Signing key
