@@ -120,7 +120,11 @@ jobs:
           EXTRA=()
           [ -z "$CARGO_CONFIG" ] || EXTRA=(--config "$CARGO_CONFIG")
           # On the PC the app crate (~9 of 11 min in the cloud) builds incrementally: its last build is on disk
-          [ "$ON_PC" != true ] || EXTRA+=(--config profile.release.package.hivogram-lite.incremental=true)
+          # (dtolnay/rust-toolchain exports CARGO_INCREMENTAL=0, which overrides the profile: set it back here)
+          if [ "$ON_PC" = true ]; then
+            export CARGO_INCREMENTAL=1
+            EXTRA+=(--config profile.release.package.hivogram-lite.incremental=true)
+          fi
           # --timings: per-crate times (frontend vs codegen) in the cargo-timings artifact
           if [ -z "$RUSTC_ARGS" ]; then
             cargo build --release --locked -p hivogram-lite --target x86_64-pc-windows-msvc --timings "${EXTRA[@]}"
