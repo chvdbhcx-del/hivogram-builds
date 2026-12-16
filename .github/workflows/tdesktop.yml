@@ -17,6 +17,11 @@ on:
         type: choice
         options: [Release, Debug]
         default: Release
+      where:
+        description: Where to build (auto = the PC if it is on, else the cloud)
+        type: choice
+        options: [auto, pc, cloud]
+        default: auto
   # A push to main that changes .tdesktop-build-trigger builds the alltginone branch named on its first line.
   push:
     branches: [main]
@@ -34,8 +39,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  where:
+    uses: ./.github/workflows/where.yml
+    with:
+      where: ${{ inputs.where || 'auto' }}
+
+  # On the PC (self-hosted runner, see where.yml) the libraries, the clone and the compiled objects stay on disk
+  # from the last build: no cache is downloaded or uploaded, only changed sources are compiled again.
   windows:
-    runs-on: windows-latest
+    needs: where
+    runs-on: ${{ fromJSON(needs.where.outputs.runner) }}
     outputs:
       ref: ${{ steps.ref2.outputs.ref }}
     timeout-minutes: 355
@@ -45,6 +58,7 @@ jobs:
       # their own cache: the first Release run builds them (hours, may take a re-run), later ones reuse them.
       # Debug is a quicker test build with the Debug-only library cache.
       TD_CONFIG: ${{ inputs.config || 'Release' }}
+      ON_PC: ${{ needs.where.outputs.pc }}
     defaults:
       run:
         shell: cmd
@@ -52,6 +66,7 @@ jobs:
       # Remove-Item took ~7 min here. `rd /s /q` is much faster, and it runs in the background while the sources
       # are fetched and the library caches restored; "Wait for the disk cleanup" waits before the big restore.
       - name: Free disk space (in the background)
+        if: env.ON_PC != 'true'
         shell: pwsh
         run: |
           Write-Host ('{0:N1} GB free before' -f ((Get-PSDrive C).Free / 1GB))
@@ -65,6 +80,7 @@ jobs:
 
       # Release cl processes need more memory than the runner's RAM: a large page file stops C1060
       - name: Page file
+        if: env.ON_PC != 'true'
         uses: al-cheb/configure-pagefile-action@v1.4
         with:
           minimum-size: 16GB
@@ -103,8 +119,8 @@ jobs:
 
       - name: Prepare directories
         run: |
-          mkdir %userprofile%\TBuild\Libraries
-          mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          if not exist %userprofile%\TBuild\Libraries mkdir %userprofile%\TBuild\Libraries
+          if not exist %GITHUB_WORKSPACE%\TBuild mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
           echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
           echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
 
@@ -139,7 +155,16 @@ jobs:
           nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
           nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
 
+      # On the PC the libraries stay; they are fetched from the cloud cache only the first time or after their
+      # key changed (a new Telegram Desktop version)
+      - name: Libraries already on the PC?
+        if: env.ON_PC == 'true'
+        shell: bash
+        run: |
+          F="$(cygpath -u "$TBUILD")/libs-key.txt"
+          if [ -f "$F" ] && [ "$(cat "$F")" = "$CACHE_KEY" ]; then echo "HAVE_LIBS=1" >> "$GITHUB_ENV"; echo "yes"; else echo "no: from the cache"; fi
       - name: Restore ThirdParty
+        if: env.HAVE_LIBS != '1'
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.TBUILD }}\ThirdParty
@@ -147,6 +172,7 @@ jobs:
           restore-keys: tdesktop-third-party-${{ env.CACHE_KEY }}-
 
       - name: Restore libraries
+        if: env.HAVE_LIBS != '1'
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.LibrariesPath }}
@@ -202,21 +228,27 @@ jobs:
 
       # Saved even when the libraries step failed or timed out: the next run picks up where this one stopped.
       # Not saved when nothing was rebuilt (1.6 GB of the same files every run pushed other caches out).
+      # Never from the PC: its toolset may differ from the cloud's
       - name: Save ThirdParty
-        if: always() && (steps.libs.outcome != 'success' || env.LIBS_KEYS_BEFORE != env.LIBS_KEYS_AFTER)
+        if: always() && env.ON_PC != 'true' && (steps.libs.outcome != 'success' || env.LIBS_KEYS_BEFORE != env.LIBS_KEYS_AFTER)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.TBUILD }}\ThirdParty
           key: tdesktop-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}
       - name: Save libraries
-        if: always() && (steps.libs.outcome != 'success' || env.LIBS_KEYS_BEFORE != env.LIBS_KEYS_AFTER)
+        if: always() && env.ON_PC != 'true' && (steps.libs.outcome != 'success' || env.LIBS_KEYS_BEFORE != env.LIBS_KEYS_AFTER)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.LibrariesPath }}
           key: tdesktop-libs-x64-${{ env.CACHE_KEY }}-${{ github.run_id }}
 
+      - name: Libraries kept on the PC
+        if: env.ON_PC == 'true' && steps.libs.outcome == 'success'
+        shell: bash
+        run: echo "$CACHE_KEY" > "$(cygpath -u "$TBUILD")/libs-key.txt"
+
       - name: Wait for the disk cleanup
-        if: always()
+        if: always() && env.ON_PC != 'true'
         shell: pwsh
         run: |
           $f = "$env:RUNNER_TEMP\cleanup-pids.txt"
@@ -238,21 +270,29 @@ jobs:
       # (our patches, usually) get compiled again, ~10 min instead of ~2.5 h. They are saved again
       # (~15 min) when the cache missed or the build compiled more than 150 objects again: one header
       # included everywhere means hundreds of objects, and without a fresh save every later run repeats them.
+      - name: Compiled objects already on the PC?
+        if: env.ON_PC == 'true' && env.TD_CONFIG == 'Release'
+        shell: bash
+        run: |
+          D="$(cygpath -u "$TBUILD")/tdesktop/out"
+          if [ -f "$D/hivogram_sources.json" ] && [ "$(cat "$D/objects-key.txt" 2>/dev/null)" = "$CACHE_KEY" ]; then
+            echo "HAVE_OBJECTS=1" >> "$GITHUB_ENV"; echo yes
+          else echo "no: from the cache"; fi
       - name: Restore compiled objects
         id: warm
-        if: env.TD_CONFIG == 'Release'
+        if: env.TD_CONFIG == 'Release' && env.HAVE_OBJECTS != '1'
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.TBUILD }}\tdesktop\out
           key: tdesktop-out-${{ env.CACHE_KEY }}-${{ github.run_id }}
           restore-keys: tdesktop-out-${{ env.CACHE_KEY }}-
       - name: Keep unchanged sources older than their objects
-        if: steps.warm.outputs.cache-matched-key != ''
+        if: steps.warm.outputs.cache-matched-key != '' || env.HAVE_OBJECTS == '1'
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py restore "$TBUILD/tdesktop"
 
       - name: Build start
-        if: steps.warm.outputs.cache-matched-key != ''
+        if: steps.warm.outputs.cache-matched-key != '' || env.HAVE_OBJECTS == '1'
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py mark .
 
@@ -283,12 +323,19 @@ jobs:
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py rebuilt "$TBUILD/tdesktop"
 
+      # On the PC: only the source hashes (seconds), so the next build there compiles only what changed since this one
+      - name: Source hashes of this build (PC)
+        if: success() && env.ON_PC == 'true' && env.TD_CONFIG == 'Release'
+        shell: bash
+        run: |
+          python -I builds/tdesktop/warm_cache.py save "$TBUILD/tdesktop"
+          echo "$CACHE_KEY" > "$(cygpath -u "$TBUILD")/tdesktop/out/objects-key.txt"
       - name: Save compiled objects
-        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
+        if: success() && env.ON_PC != 'true' && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py save "$TBUILD/tdesktop"
       - name: Upload compiled objects
-        if: success() && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
+        if: success() && env.ON_PC != 'true' && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
         uses: actions/cache/save@v6
         with:
           path: ${{ env.TBUILD }}\tdesktop\out

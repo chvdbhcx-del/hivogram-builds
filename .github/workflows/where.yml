@@ -1,0 +1,53 @@
+# Where a Windows build runs: on the person's PC (self-hosted runner "hivogram-pc") when it is on, else on GitHub's
+# windows-latest. On the PC everything from the last build is still on disk, so only what changed is compiled again
+# and no cache is downloaded.
+#
+# "On" = the PC's heartbeat task (C:\actions-runner\heartbeat.ps1, every 2 min while the user is logged in) saw its
+# runner online and wrote the time into the repository variable PC_RUNNER_SEEN within the last 5 minutes.
+name: Where to build
+
+on:
+  workflow_call:
+    inputs:
+      where:
+        description: auto (PC if on, else cloud), pc or cloud
+        type: string
+        default: auto
+    outputs:
+      runner:
+        description: JSON for runs-on
+        value: ${{ jobs.pick.outputs.runner }}
+      pc:
+        description: "'true' when the build runs on the PC"
+        value: ${{ jobs.pick.outputs.pc }}
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+      pc: ${{ steps.pick.outputs.pc }}
+    steps:
+      - id: pick
+        env:
+          WHERE: ${{ inputs.where || 'auto' }}
+          SEEN: ${{ vars.PC_RUNNER_SEEN }}
+        run: |
+          PC=false
+          case "$WHERE" in
+            pc) PC=true ;;
+            cloud) ;;
+            *)
+              AGE=$(( $(date +%s) - ${SEEN:-0} ))
+              echo "PC last seen ${AGE} s ago"
+              [ "$AGE" -lt 300 ] && PC=true ;;
+          esac
+          if [ "$PC" = true ]; then
+            echo 'runner=["self-hosted","hivogram-pc"]' >> "$GITHUB_OUTPUT"
+            echo "### Сборка на ПК" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'runner="windows-latest"' >> "$GITHUB_OUTPUT"
+            echo "### Сборка в облаке" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "pc=$PC" >> "$GITHUB_OUTPUT"

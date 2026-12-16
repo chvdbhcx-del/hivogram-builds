@@ -12,6 +12,11 @@ on:
         description: Publish a release (false = test build, artifact only)
         type: boolean
         default: true
+      where:
+        description: Where to build (auto = the PC if it is on, else the cloud)
+        type: choice
+        options: [auto, pc, cloud]
+        default: auto
       cargo_config:
         description: (test builds) extra cargo --config, e.g. profile.release.codegen-units=64
         default: ''
@@ -43,9 +48,17 @@ jobs:
     secrets:
       SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
 
+  where:
+    uses: ./.github/workflows/where.yml
+    with:
+      where: ${{ inputs.where }}
+
   windows:
-    runs-on: windows-latest
+    needs: where
+    runs-on: ${{ fromJSON(needs.where.outputs.runner) }}
     timeout-minutes: 90
+    env:
+      ON_PC: ${{ needs.where.outputs.pc }}
     defaults:
       run:
         working-directory: src/lite
@@ -53,6 +66,7 @@ jobs:
     steps:
       # Real-time scanning of every file rustc writes slows Windows builds down a lot
       - name: Defender off for the build
+        if: env.ON_PC != 'true'
         shell: pwsh
         working-directory: .
         run: |
@@ -67,6 +81,11 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: src
           persist-credentials: false
+          # On the PC target/ (ignored by git) stays from the last build: only untracked files are cleaned below
+          clean: ${{ env.ON_PC != 'true' }}
+      - name: Untracked files of earlier builds (PC)
+        if: env.ON_PC == 'true'
+        run: git clean -ffdq
       - name: Keys present?
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -80,6 +99,7 @@ jobs:
           toolchain: stable
           targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.ON_PC != 'true'
         with:
           workspaces: src/lite
           key: lite-windows
@@ -87,7 +107,9 @@ jobs:
       # windows-latest image ("bash startup failure", actions/partner-runner-images#169)
       - name: Install cargo-packager
         shell: pwsh
-        run: cargo install cargo-packager --version 0.11.8 --locked
+        run: |
+          if ((cargo packager --version 2>$null) -match '0\.11\.8') { Write-Host 'cargo-packager 0.11.8 is there'; exit 0 }
+          cargo install cargo-packager --version 0.11.8 --locked
       - name: cargo build (core/build.rs bakes the keys in)
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -97,6 +119,8 @@ jobs:
         run: |
           EXTRA=()
           [ -z "$CARGO_CONFIG" ] || EXTRA=(--config "$CARGO_CONFIG")
+          # On the PC the app crate (~9 of 11 min in the cloud) builds incrementally: its last build is on disk
+          [ "$ON_PC" != true ] || EXTRA+=(--config profile.release.package.hivogram-lite.incremental=true)
           # --timings: per-crate times (frontend vs codegen) in the cargo-timings artifact
           if [ -z "$RUSTC_ARGS" ]; then
             cargo build --release --locked -p hivogram-lite --target x86_64-pc-windows-msvc --timings "${EXTRA[@]}"
