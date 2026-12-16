@@ -42,7 +42,8 @@ jobs:
   where:
     uses: ./.github/workflows/where.yml
     with:
-      where: ${{ inputs.where || 'auto' }}
+      # auto goes to the PC only once the repository variable PC_DESKTOP is 1 (MSVC 14.44, NSIS and the libraries ready there)
+      where: ${{ (inputs.where == 'pc' || inputs.where == 'cloud') && inputs.where || (vars.PC_DESKTOP == '1' && 'auto' || 'cloud') }}
 
   # On the PC (self-hosted runner, see where.yml) the libraries, the clone and the compiled objects stay on disk
   # from the last build: no cache is downloaded or uploaded, only changed sources are compiled again.
