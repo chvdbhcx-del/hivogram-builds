@@ -5,7 +5,9 @@
 name: Shared release
 on:
   workflow_run:
-    workflows: [Hivogram, Hivogram Lite, Hivogram Desktop, Publish a run]
+    # The native Android workflows live on a branch; their runs trigger this too (the APK used to wait for the
+    # hourly run or another app's build to reach the shared release)
+    workflows: [Hivogram, Hivogram Lite, Hivogram Desktop, Publish a run, Hivogram Android (native), Hivogram Android (native) publish]
     types: [completed]
   release:
     types: [published]

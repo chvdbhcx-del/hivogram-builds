@@ -85,14 +85,46 @@ jobs:
           token: ${{ secrets.SOURCE_TOKEN }}
           path: src
           persist-credentials: false
+      # The runners' apt mirror sometimes crawls: 2026-12-16 these 87 MB took 15 min 46 s (92 kB/s) and the Hivogram
+      # release waited for the check. The .deb files are cached per runner image, so apt only unpacks them and
+      # downloads just what changed since.
+      - name: Tauri Linux packages cache key
+        id: apt
+        if: inputs.shell
+        working-directory: .
+        run: echo "key=apt-tauri-${ImageOS:-linux}-${ImageVersion:-0}" >> "$GITHUB_OUTPUT"
+      - name: Restore Tauri Linux packages
+        id: apt-restore
+        if: inputs.shell
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/apt-debs
+          key: ${{ steps.apt.outputs.key }}
+          restore-keys: apt-tauri-
       - name: Install Tauri Linux deps (docs/BUILD.md)
         if: inputs.shell
         working-directory: .
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          # man-db re-indexes the manual pages after every install: not needed on a runner
+          sudo rm -f /var/lib/man-db/auto-update
+          mkdir -p ~/apt-debs
+          sudo find ~/apt-debs -name '*.deb' -exec cp -t /var/cache/apt/archives/ {} +
+          APT=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30)
+          sudo apt-get "${APT[@]}" update
+          sudo apt-get "${APT[@]}" install -y --no-install-recommends \
             build-essential pkg-config libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
             librsvg2-dev libxdo-dev libssl-dev patchelf
+          # Versions the mirror no longer has go; the rest goes back into the cache
+          sudo apt-get autoclean -y > /dev/null
+          rm -f ~/apt-debs/*.deb
+          find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/apt-debs/ {} +
+          du -sh ~/apt-debs
+      - name: Save Tauri Linux packages
+        if: inputs.shell && steps.apt-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/apt-debs
+          key: ${{ steps.apt.outputs.key }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: inputs.shell
         with:

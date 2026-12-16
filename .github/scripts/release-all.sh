@@ -66,7 +66,11 @@ gh api "repos/$GH_REPO/releases?per_page=100" > "$work/releases.json"
 python3 - "$work/releases.json" > "$work/plan.tsv" <<'PY'
 import json, re, sys
 rs = [r for r in json.load(open(sys.argv[1])) if not r["draft"] and not r.get("prerelease")]
-rs.sort(key=lambda r: r.get("published_at") or "", reverse=True)
+# Newest = highest build number of its app (builds can run side by side and finish out of order), then publish time
+def build_no(r):
+    m = re.search(r"-build\.(\d+)$", r["tag_name"])
+    return int(m.group(1)) if m else -1
+rs.sort(key=lambda r: (build_no(r), r.get("published_at") or ""), reverse=True)
 def pick(label, prefix, pattern, name):
     for r in rs:
         m = re.match(re.escape(prefix) + r"v([0-9.]+)-build\.(\d+)$", r["tag_name"])
@@ -138,7 +142,11 @@ python3 - "$work/releases.json" "$work/plan.tsv" > "$work/old.txt" <<'PY'
 import json, re, sys
 rs = [r for r in json.load(open(sys.argv[1])) if not r["draft"] and not r.get("prerelease")]
 used = {l.split("\t")[1] for l in open(sys.argv[2]) if l.strip()}  # still the source of a file in the shared one
-rs.sort(key=lambda r: r.get("published_at") or "", reverse=True)
+# Newest = highest build number of its app (builds can run side by side and finish out of order), then publish time
+def build_no(r):
+    m = re.search(r"-build\.(\d+)$", r["tag_name"])
+    return int(m.group(1)) if m else -1
+rs.sort(key=lambda r: (build_no(r), r.get("published_at") or ""), reverse=True)
 seen = {}
 KEEP = {"android": 3}  # native Android (android-v…): the last 3 builds, every other app only its newest
 for r in rs:
