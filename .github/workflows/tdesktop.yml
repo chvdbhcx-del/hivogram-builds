@@ -386,6 +386,12 @@ jobs:
           path: out/${{ env.SETUP }}
           retention-days: 30
           compression-level: 0
+      # The person's rule: on the PC only the current build tree stays (TBuild, for the next incremental build);
+      # the exe and the installer are in the artifacts / release now
+      - name: Clean up (PC)
+        if: always() && env.ON_PC == 'true'
+        shell: bash
+        run: rm -rf out
 
   # Only this job can write to the repo, and it runs none of the source's code
   release:

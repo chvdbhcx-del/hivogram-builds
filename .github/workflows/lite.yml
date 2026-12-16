@@ -154,6 +154,12 @@ jobs:
           retention-days: 3
           compression-level: 0
           if-no-files-found: error
+      # The person's rule: on the PC only the current build stays (target/ for the next incremental build);
+      # the installer is in the artifact / release now
+      - name: Clean up (PC)
+        if: always() && env.ON_PC == 'true'
+        working-directory: .
+        run: rm -rf out version.txt src/lite/target/packager src/lite/target/cargo-timings
 
   # Only this job can write to the repo, and it runs none of the source's code
   release:
