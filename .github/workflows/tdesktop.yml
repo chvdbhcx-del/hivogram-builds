@@ -334,6 +334,14 @@ jobs:
         if: success() && env.ON_PC != 'true' && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
         shell: bash
         run: python -I builds/tdesktop/warm_cache.py save "$TBUILD/tdesktop"
+      # The old objects go first: with them and the new ones (2 GB each) the 10 GB cache limit evicted the
+      # libraries, and the next build spent hours rebuilding them
+      - name: Drop the old compiled objects
+        if: success() && env.ON_PC != 'true' && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I builds/tdesktop/warm_cache.py prune "${{ github.repository }}" tdesktop-out- || true
       - name: Upload compiled objects
         if: success() && env.ON_PC != 'true' && env.TD_CONFIG == 'Release' && (env.WARM_REBUILT == '' || fromJSON(env.WARM_REBUILT) > 150)
         uses: actions/cache/save@v6

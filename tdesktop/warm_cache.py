@@ -111,7 +111,11 @@ def family(key):
     return None
 
 
-def prune(repo):
+def prune(repo, drop=None):
+    """Keep the newest cache of each family; with `drop` (a key prefix), delete every cache starting with it.
+
+    `drop` runs just before a big save: the repository has 10 GB of caches, and the new 2 GB of objects on top of
+    the old ones once pushed the libraries out (2026-12-16: the next build rebuilt them for hours)."""
     def api(*args):
         return subprocess.run(['gh', 'api', *args], check=True, capture_output=True, text=True).stdout
     caches = []
@@ -134,7 +138,10 @@ def prune(repo):
     freed = 0
     for cache in caches:
         key = cache['key']
-        if family(key) is None or newest[group(cache)]['id'] == cache['id']:
+        if drop:
+            if not key.startswith(drop):
+                continue
+        elif family(key) is None or newest[group(cache)]['id'] == cache['id']:
             continue
         api('-X', 'DELETE', f'repos/{repo}/actions/caches/{cache["id"]}')
         freed += cache.get('size_in_bytes', 0)
@@ -143,4 +150,4 @@ def prune(repo):
 
 
 if __name__ == '__main__':
-    {'save': save, 'restore': restore, 'mark': mark, 'rebuilt': rebuilt, 'prune': prune}[sys.argv[1]](sys.argv[2])
+    {'save': save, 'restore': restore, 'mark': mark, 'rebuilt': rebuilt, 'prune': prune}[sys.argv[1]](*sys.argv[2:])
