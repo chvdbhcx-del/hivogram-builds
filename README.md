@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | **WEBA** | Windows 10/11, основная версия | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-WEBA-0.3.0-build.96-setup.exe) | 0.3.0, сборка 96 | 17.12.2026 |
 | **APK** | Android 7+ | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-APK-0.3.0-build.96.apk) | 0.3.0, сборка 96 | 17.12.2026 |
-| **Native** | Android 7+, нативный Hivogram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native-1.0.0-build.66.apk) | 1.0.0, сборка 66 | 17.12.2026 |
+| **Native** | Android 7+, нативный Hivogram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native-1.0.0-build.68.apk) | 1.0.0, сборка 68 | 17.12.2026 |
 | **сайт** | iPhone и браузер | [Открыть](https://hivogram.pages.dev) | всегда свежий | |
 | **UNI** | Windows 10/11, версия на Unigram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-UNI-13.4.16-build.16-setup.exe) | 13.4.16, сборка 16 | 17.12.2026 |
 | **Rust** | Windows, лёгкая версия для слабых ПК | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Rust-0.5.20-build.78-setup.exe) | 0.5.20, сборка 78 | 17.12.2026 |
