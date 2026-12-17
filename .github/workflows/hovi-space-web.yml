@@ -1,0 +1,88 @@
+# Hovi Space for iPhone (the Gem Space multi-account web app) from the public repo chvdbhcx-del/gemspaceallinone:
+# builds its web/ folder there and deploys it to https://hovi-space.pages.dev with this repo's Cloudflare secret.
+# Runs by hand, and every 30 minutes deploys only when web/ or shared/ changed on gemspaceallinone's main.
+name: Hovi Space web (iPhone)
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even if nothing changed
+        type: boolean
+        default: true
+  schedule:
+    - cron: '*/30 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hovi-space-web
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: chvdbhcx-del/gemspaceallinone
+  PAGES_PROJECT: hovi-space
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Last change of the web app
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$SOURCE_REPO/commits?sha=main&path=web&per_page=1" --jq '.[0].sha')
+          sha2=$(gh api "repos/$SOURCE_REPO/commits?sha=main&path=shared&per_page=1" --jq '.[0].sha')
+          echo "key=hovi-web-${sha}-${sha2}" >> "$GITHUB_OUTPUT"
+          echo "web $sha, shared $sha2"
+      - name: Already deployed?
+        id: done
+        if: github.event_name == 'schedule'
+        uses: actions/cache/restore@v6
+        with:
+          path: .deployed
+          key: ${{ steps.src.outputs.key }}
+          lookup-only: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          node-version: '24'
+      - name: Build + deploy
+        if: steps.done.outputs.cache-hit != 'true'
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'eacbea7296b962fa85553489df97d99d' }}   # account id is not a secret
+        run: |
+          [ -f build.mjs ] || { echo "::error::No web/build.mjs on $SOURCE_REPO main"; exit 1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN is not set"; exit 1; }
+          node build.mjs
+          npm i --no-save --no-audit --no-fund wrangler@4
+          npx wrangler pages project create "$PAGES_PROJECT" --production-branch main || true
+          npx wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
+      - name: Check the live site
+        if: steps.done.outputs.cache-hit != 'true'
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://$PAGES_PROJECT.pages.dev/hovi/app.js") && [ "$code" = 200 ] && break
+            sleep 10
+          done
+          [ "$code" = 200 ] || { echo "::error::https://$PAGES_PROJECT.pages.dev/hovi/app.js answers $code"; exit 1; }
+          curl -s -H 'sec-fetch-dest: iframe' "https://$PAGES_PROJECT.pages.dev/" | grep -q 'hovi/inject.js' || { echo "::error::Gem Space page without inject.js"; exit 1; }
+          echo "Live: https://$PAGES_PROJECT.pages.dev/hovi/"
+      - name: Remember the deployed version
+        if: steps.done.outputs.cache-hit != 'true'
+        run: mkdir -p .deployed && echo ok > .deployed/ok
+      - uses: actions/cache/save@v6
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          path: .deployed
+          key: ${{ steps.src.outputs.key }}
