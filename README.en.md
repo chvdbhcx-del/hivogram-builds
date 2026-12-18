@@ -174,6 +174,17 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 
 <sub>Accounts, chats and conversations in the screenshots are made up. Window 1440×900, dark theme.</sub>
 
+## The Hivo family
+
+All Hivo clients share one look: a honeycomb hexagon with the messenger’s symbol.
+
+<table><tr>
+<td align="center" width="25%"><a href="#"><img src="docs/brand/hivogram.png" width="72" alt="Hivogram"><br><b>Hivogram</b></a><br><sub>Telegram client · <b>this one</b></sub></td>
+<td align="center" width="25%"><a href="https://github.com/chvdbhcx-del/gemspaceallinone"><img src="docs/brand/hovi.png" width="72" alt="Hivo Space"><br><b>Hivo Space</b></a><br><sub>GemSpace client</sub></td>
+<td align="center" width="25%"><a href="https://github.com/chvdbhcx-del/maxpatcher"><img src="docs/brand/hivomax.png" width="72" alt="Hivo Max"><br><b>Hivo Max</b></a><br><sub>Max client</sub></td>
+<td align="center" width="25%"><a href="https://github.com/chvdbhcx-del/whatsaihelper"><img src="docs/brand/hivowa.png" width="72" alt="Hivo WA"><br><b>Hivo WA</b></a><br><sub>WhatsApp client</sub></td>
+</tr></table>
+
 ## License
 
 GPL-3.0-or-later. Hivogram Lite is MIT.
