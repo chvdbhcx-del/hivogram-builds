@@ -41,7 +41,8 @@ def row(label, what, tag_prefix, asset_re, extra=None):
             link += f" · [{extra[0]}]({e['browser_download_url']})"
     rows.append(f"| **{label}** | {what} | {link} | {build_of(r)} | {date_of(r)} |")
 
-row("WEBA", "Windows 10/11, основная версия", "", r"^Hivogram-WEBA-.*-setup\.exe$")
+row("Desktop", "Windows 10/11, основная версия: на Telegram Desktop, 60 аккаунтов, «Кто написал», рассылки", "", r"^Hivogram-Desktop-.*-setup\.exe$")
+row("WEBA", "Windows 10/11, на движке Telegram Web", "", r"^Hivogram-WEBA-.*-setup\.exe$")
 row("APK", "Android 7+", "", r"^Hivogram-APK-.*\.apk$")
 if newest("", r"^Hivogram-Native-.*\.apk$")[0]:
     row("Native", "Android 7+, нативный Hivogram", "", r"^Hivogram-Native-.*\.apk$")
@@ -51,8 +52,6 @@ if newest("", r"^Hivogram-UNI-.*-setup\.exe$")[0]:
 else:
     row("UNI", "Windows 10/11, версия на Unigram", "", r"^Hivogram-UNI-.*\.msixbundle$", ("сертификат", r"^Hivogram-UNI\.cer$"))
 row("Rust", "Windows, лёгкая версия для слабых ПК", "", r"^Hivogram-Rust-.*-setup\.exe$")
-if newest("", r"^Hivogram-Desktop-.*-setup\.exe$")[0]:
-    row("Desktop", "Windows 10/11, на Telegram Desktop: 60 аккаунтов, «Кто написал», рассылки", "", r"^Hivogram-Desktop-.*-setup\.exe$")
 
 table = "\n".join([
     "| | Что | Файл | Версия | Дата |",
