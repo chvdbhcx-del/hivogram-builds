@@ -16,22 +16,22 @@
 <!-- downloads:start -->
 | | Что | Файл | Версия | Дата |
 |---|---|---|---|---|
-| **WEBA** | Windows 10/11, основная версия | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-WEBA-0.3.2-build.98-setup.exe) | 0.3.2, сборка 98 | 18.12.2026 |
+| **Desktop** | Windows 10/11, основная версия: на Telegram Desktop, 60 аккаунтов, «Кто написал», рассылки | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-7.4.7-build.80-setup.exe) | 7.4.7, сборка 80 | 18.12.2026 |
+| **WEBA** | Windows 10/11, на движке Telegram Web | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-WEBA-0.3.2-build.98-setup.exe) | 0.3.2, сборка 98 | 18.12.2026 |
 | **APK** | Android 7+ | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-APK-0.3.2-build.98.apk) | 0.3.2, сборка 98 | 18.12.2026 |
 | **Native** | Android 7+, нативный Hivogram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native-1.0.0-build.71.apk) | 1.0.0, сборка 71 | 18.12.2026 |
 | **сайт** | iPhone и браузер | [Открыть](https://hivogram.pages.dev) | всегда свежий | |
 | **UNI** | Windows 10/11, версия на Unigram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-UNI-13.4.17-build.17-setup.exe) | 13.4.17, сборка 17 | 18.12.2026 |
 | **Rust** | Windows, лёгкая версия для слабых ПК | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Rust-0.6.2-build.88-setup.exe) | 0.6.2, сборка 88 | 18.12.2026 |
-| **Desktop** | Windows 10/11, на Telegram Desktop: 60 аккаунтов, «Кто написал», рассылки | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-7.4.7-build.80-setup.exe) | 7.4.7, сборка 80 | 18.12.2026 |
 <!-- downloads:end -->
 
-- **WEBA** — основная версия для Windows. Если SmartScreen ругается: «Подробнее» → «Выполнить в любом случае».
-- **APK** — Android на том же движке, что и основная версия для ПК: тот же вид и те же функции.
+- **Desktop** — основная версия для Windows: Hivogram на свежем Telegram Desktop, до 60 аккаунтов, лента «Кто написал» и рассылки, [подробнее ниже](#hivogram-desktop). Если SmartScreen ругается: «Подробнее» → «Выполнить в любом случае».
+- **WEBA** — дополнительная версия для Windows на движке Telegram Web, [подробнее ниже](#weba-apk-и-сайт).
+- **APK** — Android на том же движке, что и WEBA: тот же вид и те же функции.
 - **Native** — нативный Android-клиент Hivogram, быстрый и лёгкий, работает в фоне без сервисов Google, [подробнее ниже](#нативный-android).
 - **сайт** — iPhone: открыть в Safari → «Поделиться» → «На экран „Домой“».
 - **UNI** — нативная версия для Windows на движке Unigram, [подробнее ниже](#версия-на-unigram). Установщик в один клик: запустить `setup.exe` и один раз нажать «Да», сертификат и пакет ставятся сами.
 - **Rust** — Hivogram Lite, отдельный лёгкий клиент, в разы меньше памяти, [подробнее ниже](#hivogram-lite-rust).
-- **Desktop** — Hivogram на свежем Telegram Desktop: до 60 аккаунтов, лента «Кто написал» и рассылки, [подробнее ниже](#hivogram-desktop).
 
 Дальше все версии обновляются сами. Старые сборки: [все релизы](https://github.com/chvdbhcx-del/hivogram-builds/releases).
 
@@ -122,11 +122,19 @@
 
 ## Версии
 
-### Основная версия
+### Hivogram Desktop
 
-**WEBA, APK и сайт** — основная версия на движке Telegram Web: Windows, Android и iPhone выглядят одинаково и умеют одно и то же. Больше всего функций из списка выше.
+**Desktop** — основная версия. Hivogram для Windows на самом свежем Telegram Desktop: тот самый привычный Telegram для ПК, с его скоростью, видом и анимациями, плюс мультиаккаунт Hivogram.
 
-<p align="center"><img src="docs/screens/grid-desktop-weba.png" width="100%" alt="Основная версия: журнал рассылок всех аккаунтов, «ИИ-ответы», автоответ «По времени», удалённые и изменённые сообщения"></p>
+<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: новая рассылка, журнал рассылок, сон аккаунтов, отслеживание человека, удалённые сообщения и история правок, «Кто написал»"></p>
+
+<sub>Рендеры интерфейса Desktop по его настоящим окнам, аккаунты и чаты выдуманные. Окно 1440×900, тёмная тема.</sub>
+
+### WEBA, APK и сайт
+
+**WEBA, APK и сайт** — дополнительная версия на движке Telegram Web: Windows, Android и iPhone выглядят одинаково и умеют одно и то же.
+
+<p align="center"><img src="docs/screens/grid-desktop-weba.png" width="100%" alt="WEBA: журнал рассылок всех аккаунтов, «ИИ-ответы», автоответ «По времени», удалённые и изменённые сообщения"></p>
 
 <sub>Скриншоты в демо-режиме, аккаунты и чаты выдуманные. Окно 1440×900, тёмная тема.</sub>
 
@@ -153,14 +161,6 @@
 <p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: «Все чаты», статус и метки чата, «Звонки», рассылки, опрос и стикер, голосовой чат"></p>
 
 <sub>Аккаунты, чаты и переписка на скриншотах выдуманные. Окно 1440×900, тёмная тема.</sub>
-
-### Hivogram Desktop
-
-**Desktop** — Hivogram для Windows на самом свежем Telegram Desktop: тот самый привычный Telegram для ПК, с его скоростью, видом и анимациями, плюс мультиаккаунт Hivogram.
-
-<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: новая рассылка, журнал рассылок, сон аккаунтов, отслеживание человека, удалённые сообщения и история правок, «Кто написал»"></p>
-
-<sub>Рендеры интерфейса Desktop по его настоящим окнам, аккаунты и чаты выдуманные. Окно 1440×900, тёмная тема.</sub>
 
 ## Лицензия
 
