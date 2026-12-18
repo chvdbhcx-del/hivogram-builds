@@ -1,3 +1,5 @@
+<p align="right"><b>Русский</b> · <a href="README.en.md">English</a></p>
+
 <p align="center"><img src="docs/screens/icon.png" width="96" alt=""></p>
 
 <h1 align="center">Hivogram</h1>
@@ -6,7 +8,19 @@
 10, 30, 60 аккаунтов: одна лента сообщений, один список чатов, рассылки по расписанию и инструменты для работы с клиентами.</p>
 
 <p align="center">
+<a href="https://github.com/chvdbhcx-del/hivogram-builds/releases/latest"><img src="https://img.shields.io/github/v/release/chvdbhcx-del/hivogram-builds?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=f5a623&labelColor=3a3f47" alt="Версия"></a>
+<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?labelColor=3a3f47" alt="Windows 10 и 11">
+<img src="https://img.shields.io/badge/Android-8%2B-3ddc84?labelColor=3a3f47" alt="Android 8+">
+<img src="https://img.shields.io/badge/iPhone-Safari-999999?labelColor=3a3f47" alt="iPhone, Safari">
+<img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-6e7681?labelColor=3a3f47" alt="Лицензия GPL-3.0">
+</p>
+
+<p align="center">
 <a href="#скачать"><b>Скачать: Windows, Android, iPhone</b></a>
+</p>
+
+<p align="center">
+<a href="#кому-это-нужно">Кому это нужно</a> · <a href="#что-hivogram-добавляет-к-telegram">Возможности</a> · <a href="#версии">Версии</a> · <a href="#лицензия">Лицензия</a>
 </p>
 
 ## Скачать
