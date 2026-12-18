@@ -70,6 +70,20 @@ GRIDS = {
         ('native/calls', 'Звонки'),
         ('native/templates', 'Шаблоны через «/»'),
     ]),
+    'grid-desktop-weba': ('desk', 2, [
+        ('weba/journal', 'Журнал рассылок всех аккаунтов'),
+        ('weba/ai', '«ИИ-ответы»'),
+        ('weba/away', 'Автоответ «По времени»'),
+        ('weba/deleted', 'Удалённые и изменённые'),
+    ]),
+    'grid-desktop-tdesktop': ('desk', 2, [
+        ('tdesktop/broadcast', 'Новая рассылка'),
+        ('tdesktop/journal', 'Журнал рассылок'),
+        ('tdesktop/sleep', 'Сон аккаунтов'),
+        ('tdesktop/tracked', '«Отслеживать» человека'),
+        ('tdesktop/deleted', 'Удалённые и история правок'),
+        ('tdesktop/feed', '«Кто написал»: ответ с нужного аккаунта'),
+    ]),
     'grid-phone-status': ('phone', 4, [
         ('iphone-status-list', 'Список'),
         ('iphone-status-sort', 'Сортировка'),
