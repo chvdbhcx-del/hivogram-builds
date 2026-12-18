@@ -90,7 +90,20 @@ pick("Desktop", "desktop-", r"-setup-x64\.exe$",       "Hivogram-Desktop-{v}-bui
 PY
 cat "$work/plan.tsv"
 
-want=$(cut -f4 "$work/plan.tsv" | LC_ALL=C sort | tr '\n' ' ')
+# Each app's main file also goes out under a name without the version, so a link sent to a client
+# yesterday (…/releases/latest/download/Hivogram-Rust-setup.exe) still works after the next build.
+# Not for .msixbundle: the Unigram updater reads the version from that name.
+stable_name() {
+  case "$1" in
+    Hivogram-WEBA-*-setup.exe) echo Hivogram-WEBA-setup.exe ;;
+    Hivogram-APK-*.apk) echo Hivogram-APK.apk ;;
+    Hivogram-Native-*.apk) echo Hivogram-Native.apk ;;
+    Hivogram-UNI-*-setup.exe) echo Hivogram-UNI-setup.exe ;;
+    Hivogram-Rust-*-setup.exe) echo Hivogram-Rust-setup.exe ;;
+    Hivogram-Desktop-*-setup.exe) echo Hivogram-Desktop-setup.exe ;;
+  esac
+}
+want=$(cut -f4 "$work/plan.tsv" | while read -r n; do echo "$n"; stable_name "$n"; done | LC_ALL=C sort | tr '\n' ' ')
 have=$(python3 -c "
 import json,sys,re
 for r in json.load(open('$work/releases.json')):
@@ -106,6 +119,7 @@ else
     # Files uploaded from the PC (Unigram) carry no signature of their own, yet are re-signed below: check them first
     if [ "$label" = UNI ] || [ "$label" = Native ]; then verify_from_release "$src" "$asset" "$work/dl/$asset"; fi
     mv "$work/dl/$asset" "$work/out/$name"
+    s=$(stable_name "$name"); if [ -n "$s" ]; then cp "$work/out/$name" "$work/out/$s"; fi
   done < "$work/plan.tsv"
   (cd "$work/out" && sha256sum * > SHA256SUMS.txt && "$here/sign-sums.sh" SHA256SUMS.txt "$TAG")
 

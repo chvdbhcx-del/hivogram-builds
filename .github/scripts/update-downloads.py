@@ -29,12 +29,19 @@ def date_of(a):
     return f"{d[8:10]}.{d[5:7]}.{d[0:4]}" if d else ""
 
 rows = []
+STABLE = {"Desktop": "Hivogram-Desktop-setup.exe", "WEBA": "Hivogram-WEBA-setup.exe", "APK": "Hivogram-APK.apk",
+          "Native": "Hivogram-Native.apk", "UNI": "Hivogram-UNI-setup.exe", "Rust": "Hivogram-Rust-setup.exe"}
 def row(label, what, tag_prefix, asset_re, extra=None):
     r, a = newest(tag_prefix, asset_re)
     if not r:
         rows.append(f"| **{label}** | {what} | пока нет сборки | | |")
         return
-    link = f"[Скачать]({a['browser_download_url']})"
+    # The same file under a name without the version (release-all.sh): an old or forwarded link keeps working
+    stable = STABLE.get(label)
+    url = a['browser_download_url']
+    if stable and any(x["name"] == stable for x in (shared or {}).get("assets", [])):
+        url = url.rsplit("/", 1)[0] + "/" + stable
+    link = f"[Скачать]({url})"
     if extra:
         _, e = newest(tag_prefix, extra[1])
         if e:
