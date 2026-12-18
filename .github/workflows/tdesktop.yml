@@ -214,6 +214,9 @@ jobs:
           set CARGO_INCREMENTAL=0
           rem breakpad's Release part builds dump_syms, which needs ATL (not on the runner, not used by the app)
           set SKIP_DUMPSYMS=1
+          rem Windows' own find.exe first: on the PC Git's Unix find came first in PATH, and libwebp's
+          rem Makefile.vc (cl | find "x64") could not tell the architecture (2026-12-17, U1050)
+          set "PATH=%SystemRoot%\System32;%PATH%"
           if "%TD_CONFIG%"=="Debug" (set PREPARE_ARGS=skip-release silent) else (set PREPARE_ARGS=silent)
           %TBUILD%\tdesktop\Telegram\build\prepare\win.bat %PREPARE_ARGS%
 
