@@ -16,7 +16,7 @@
 <!-- downloads:start -->
 | | Что | Файл | Версия | Дата |
 |---|---|---|---|---|
-| **Desktop** | Windows 10/11, основная версия: на Telegram Desktop, 60 аккаунтов, «Кто написал», рассылки | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-setup.exe) | 7.4.7, сборка 84 | 18.12.2026 |
+| **Desktop** | Windows 10/11, основная версия: на Telegram Desktop, 60 аккаунтов, «Кто написал», рассылки | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-setup.exe) | 7.4.7, сборка 86 | 18.12.2026 |
 | **WEBA** | Windows 10/11, на движке Telegram Web | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-WEBA-setup.exe) | 0.3.2, сборка 98 | 18.12.2026 |
 | **APK** | Android 7+ | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-APK.apk) | 0.3.2, сборка 98 | 18.12.2026 |
 | **Native** | Android 7+, нативный Hivogram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native.apk) | 1.0.0, сборка 71 | 18.12.2026 |
