@@ -82,12 +82,14 @@ GRIDS = {
         ('weba/deleted', 'Удалённые и изменённые'),
     ]),
     'grid-desktop-tdesktop': ('desk', 2, [
+        ('tdesktop/feed', '«Входящие»: ответ с нужного аккаунта'),
+        ('tdesktop/settings', 'Экран «Настройки»: аккаунты и разделы'),
         ('tdesktop/broadcast', 'Новая рассылка'),
         ('tdesktop/journal', 'Журнал рассылок'),
-        ('tdesktop/sleep', 'Сон аккаунтов'),
+        ('tdesktop/templates', 'Шаблоны из меню чата'),
+        ('tdesktop/sleep', 'Спящий режим'),
         ('tdesktop/tracked', '«Отслеживать» человека'),
         ('tdesktop/deleted', 'Удалённые и история правок'),
-        ('tdesktop/feed', '«Кто написал»: ответ с нужного аккаунта'),
     ]),
     'grid-phone-status': ('phone', 4, [
         ('iphone-status-list', 'Список'),
