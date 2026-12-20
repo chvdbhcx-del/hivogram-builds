@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-<a href="#who-it-is-for">Who it is for</a> · <a href="#what-hivogram-adds-to-telegram">Features</a> · <a href="#versions">Versions</a> · <a href="#license">License</a>
+<a href="#who-it-is-for">Who it is for</a> · <a href="#what-hivogram-adds-to-telegram">Features</a> · <a href="#versions">Versions</a> · <a href="#limitations">Limitations</a> · <a href="#license">License</a>
 </p>
 
 ## Download
@@ -29,7 +29,7 @@ All versions in one place. The links lead to the latest build and update themsel
 
 | | What | File |
 |---|---|---|
-| **Desktop** | Windows 10/11, main version: built on Telegram Desktop, 60 accounts, "Who wrote", broadcasts | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-setup.exe) |
+| **Desktop** | Windows 10/11, main version: built on Telegram Desktop, 60 accounts, "Inbox", broadcasts, templates | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-setup.exe) |
 | **WEBA** | Windows 10/11, built on the Telegram Web engine | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-WEBA-setup.exe) |
 | **APK** | Android 7+ | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-APK.apk) |
 | **Native** | Android 7+, native Hivogram | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native.apk) |
@@ -37,7 +37,7 @@ All versions in one place. The links lead to the latest build and update themsel
 | **UNI** | Windows 10/11, Unigram-based version | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-UNI-setup.exe) |
 | **Rust** | Windows, lightweight version for weak PCs | [Download](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Rust-setup.exe) |
 
-- **Desktop** — the main version for Windows: Hivogram on the latest Telegram Desktop, up to 60 accounts, the "Who wrote" feed and broadcasts, [more below](#hivogram-desktop). If SmartScreen complains: "More info" → "Run anyway".
+- **Desktop** — the main version for Windows: Hivogram on the latest Telegram Desktop, up to 60 accounts, the "Inbox" feed, broadcasts and templates, [more below](#hivogram-desktop). If SmartScreen complains: "More info" → "Run anyway".
 - **WEBA** — an additional version for Windows on the Telegram Web engine, [more below](#weba-apk-and-website).
 - **APK** — Android on the same engine as WEBA: the same look and the same features.
 - **Native** — the native Hivogram client for Android, fast and light, works in the background without Google services, [more below](#native-android).
@@ -49,11 +49,11 @@ From then on, all versions update themselves. Older builds: [all releases](https
 
 <p align="center"><img src="docs/screens/desktop-allchats.png" width="100%" alt="Hivogram on Windows: all chats of all accounts in one list"></p>
 
-<p align="center"><img src="docs/screens/grid-desktop-main.png" width="100%" alt="PC: Inbox, broadcasts, sleep mode, settings"></p>
+<p align="center"><img src="docs/screens/grid-desktop-main.png" width="100%" alt="PC: Inbox, All chats, Broadcast, Auto-replies"></p>
 
-<p align="center"><img src="docs/screens/grid-phone-main.png" width="100%" alt="Phone: Android chats and Inbox, iPhone all chats and a chat"></p>
+<p align="center"><img src="docs/screens/grid-phone-main.png" width="100%" alt="Phone: Android chats and Inbox, iPhone All chats and a chat"></p>
 
-<sub>Screenshots are in demo mode, accounts and chats are made up. PC: window 1440×900. Phone: screen 390×844.</sub>
+<sub>Screenshots are in demo mode, accounts and chats are made up. PC: window 1440×900. Phone: screen 390×844. Updated 20.12.2026.</sub>
 
 ## Who it is for
 
@@ -68,7 +68,7 @@ Everything the official Telegram apps do not have, in one list. Where a feature 
 ### Many accounts
 
 - **Up to 60 accounts in one window** (50 in Rust) instead of Telegram's three. On the left is the account rail: avatar, its own color, unread counter. `Ctrl+1…9` opens the account you need, `Ctrl+Tab` cycles through them (WEBA). Drag to change the order (Desktop).
-- **"Inbox"**: new messages from all accounts in one feed. Each card is labeled with the account and the chat. You can reply right from it, mark it as read or snooze it for an hour. Rules filter out the rest: muted chats, channels, groups without a mention. In Desktop this is "Who wrote", with "Tracked" and "Hidden" chats.
+- **"Inbox"**: new messages from all accounts in one feed. Each card is labeled with the account and the chat. You can reply right from it, mark it as read or snooze it for an hour. Rules filter out the rest: muted chats, channels, groups without a mention. Desktop also has "Tracked" people and "Hidden" chats.
 - **"All chats"**: chats of all accounts in one list by time. The list is on the left, the chat in its own account is on the right. Filters by accounts, labels, statuses and "Waiting for a reply longer than N minutes" (WEBA, Native, UNI, Rust).
 - **Search across all accounts at once**, with results grouped by account (WEBA, Native, Rust).
 - **Sleep mode**: accounts you are not using right now are unloaded from memory, but they remember their chats and counters. Every minute, a few sleeping accounts wake up in turn and fetch new messages, so you learn about messages on sleeping accounts right away. The open account, an account with a call or a broadcast, and accounts marked "Don't sleep" stay awake. That is why the window neither slows down nor crashes even with 60 accounts.
@@ -77,6 +77,8 @@ Everything the official Telegram apps do not have, in one list. Where a feature 
 - **Shared settings**: theme, language, font, animations and notifications change once for all accounts.
 - **"Personal chats only"** in the account menu: the counter and notifications cover personal chats only, without groups and channels.
 - **Notifications labeled with the account** and a reply right from the popup, plus a shared counter on the taskbar icon (WEBA, UNI, Rust, Desktop).
+
+<p align="center"><img src="docs/screens/grid-desktop-accounts.png" width="100%" alt="Sleep mode and settings for all accounts"></p>
 
 ### Calls
 
@@ -138,7 +140,7 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 
 **Desktop** is the main version. Hivogram for Windows on the latest Telegram Desktop: the same familiar Telegram for PC, with its speed, look and animations, plus Hivogram's multi-account support.
 
-<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: new broadcast, broadcast log, account sleep, person tracking, deleted messages and edit history, Who wrote"></p>
+<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: Inbox, the Settings screen, new broadcast, broadcast log, templates from the chat menu, sleep mode, person tracking, deleted messages and edit history"></p>
 
 <sub>Renders of the Desktop interface made from its real windows, accounts and chats are made up. Window 1440×900, dark theme.</sub>
 
@@ -173,6 +175,17 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 <p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: All chats, chat status and labels, Calls, broadcasts, poll and sticker, voice chat"></p>
 
 <sub>Accounts, chats and conversations in the screenshots are made up. Window 1440×900, dark theme.</sub>
+
+## Limitations
+
+<details>
+<summary>What to know before you start</summary>
+
+- **All versions:** Hivogram is an unofficial client built on Telegram's open source code. Telegram may treat broadcasts, auto-replies and auto-repeat as spam and limit the account: write to people who expect your messages, and start with small limits.
+- **Versions differ:** where a feature is not everywhere, the list above says in brackets which versions have it.
+- **iPhone:** the site does not run in the background, so notifications, calls, auto-replies and auto-repeat work while Hivogram is open.
+
+</details>
 
 ## The Hivo family
 
