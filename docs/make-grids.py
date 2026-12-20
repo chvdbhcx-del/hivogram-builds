@@ -22,17 +22,22 @@ PILL_BG = (40, 42, 46, 255)
 PILL_FG = (240, 240, 242, 255)
 
 GRIDS = {
+    # одинаковые для всего семейства Hivo: полоса слева — Входящие, Все чаты, Рассылка, Автоответы
     'grid-desktop-main': ('desk', 2, [
-        ('desktop-inbox', '«Входящие»'),
-        ('desktop-broadcasts', 'Рассылки'),
-        ('desktop-sleep', 'Спящий режим'),
-        ('desktop-settings', 'Настройки'),
+        ('desktop-inbox', 'Входящие'),
+        ('desktop-allchats', 'Все чаты'),
+        ('desktop-broadcasts', 'Рассылка'),
+        ('desktop-autoreply', 'Автоответы'),
     ]),
     'grid-phone-main': ('phone', 4, [
         ('android-chats', 'Android: чаты'),
-        ('android-inbox', 'Android: «Входящие»'),
-        ('iphone-allchats', 'iPhone: все чаты'),
+        ('android-inbox', 'Android: Входящие'),
+        ('iphone-allchats', 'iPhone: Все чаты'),
         ('iphone-chat', 'iPhone: чат'),
+    ]),
+    'grid-desktop-accounts': ('desk', 2, [
+        ('desktop-sleep', 'Спящий режим'),
+        ('desktop-settings', 'Настройки'),
     ]),
     'grid-phone-calls': ('phone', 4, [
         ('call-other', 'На другой аккаунт'),

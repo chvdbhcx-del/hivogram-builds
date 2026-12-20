@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-<a href="#who-it-is-for">Who it is for</a> · <a href="#what-hivogram-adds-to-telegram">Features</a> · <a href="#versions">Versions</a> · <a href="#license">License</a>
+<a href="#who-it-is-for">Who it is for</a> · <a href="#what-hivogram-adds-to-telegram">Features</a> · <a href="#versions">Versions</a> · <a href="#limitations">Limitations</a> · <a href="#license">License</a>
 </p>
 
 ## Download
@@ -49,11 +49,11 @@ From then on, all versions update themselves. Older builds: [all releases](https
 
 <p align="center"><img src="docs/screens/desktop-allchats.png" width="100%" alt="Hivogram on Windows: all chats of all accounts in one list"></p>
 
-<p align="center"><img src="docs/screens/grid-desktop-main.png" width="100%" alt="PC: Inbox, broadcasts, sleep mode, settings"></p>
+<p align="center"><img src="docs/screens/grid-desktop-main.png" width="100%" alt="PC: Inbox, All chats, Broadcast, Auto-replies"></p>
 
-<p align="center"><img src="docs/screens/grid-phone-main.png" width="100%" alt="Phone: Android chats and Inbox, iPhone all chats and a chat"></p>
+<p align="center"><img src="docs/screens/grid-phone-main.png" width="100%" alt="Phone: Android chats and Inbox, iPhone All chats and a chat"></p>
 
-<sub>Screenshots are in demo mode, accounts and chats are made up. PC: window 1440×900. Phone: screen 390×844.</sub>
+<sub>Screenshots are in demo mode, accounts and chats are made up. PC: window 1440×900. Phone: screen 390×844. Updated 20.12.2026.</sub>
 
 ## Who it is for
 
@@ -77,6 +77,8 @@ Everything the official Telegram apps do not have, in one list. Where a feature 
 - **Shared settings**: theme, language, font, animations and notifications change once for all accounts.
 - **"Personal chats only"** in the account menu: the counter and notifications cover personal chats only, without groups and channels.
 - **Notifications labeled with the account** and a reply right from the popup, plus a shared counter on the taskbar icon (WEBA, UNI, Rust, Desktop).
+
+<p align="center"><img src="docs/screens/grid-desktop-accounts.png" width="100%" alt="Sleep mode and settings for all accounts"></p>
 
 ### Calls
 
@@ -173,6 +175,17 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 <p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: All chats, chat status and labels, Calls, broadcasts, poll and sticker, voice chat"></p>
 
 <sub>Accounts, chats and conversations in the screenshots are made up. Window 1440×900, dark theme.</sub>
+
+## Limitations
+
+<details>
+<summary>What to know before you start</summary>
+
+- **All versions:** Hivogram is an unofficial client built on Telegram's open source code. Telegram may treat broadcasts, auto-replies and auto-repeat as spam and limit the account: write to people who expect your messages, and start with small limits.
+- **Versions differ:** where a feature is not everywhere, the list above says in brackets which versions have it.
+- **iPhone:** the site does not run in the background, so notifications, calls, auto-replies and auto-repeat work while Hivogram is open.
+
+</details>
 
 ## The Hivo family
 
