@@ -1,0 +1,60 @@
+# README shots of native Android Hivogram: the latest released Hivogram-Native.apk in its demo mode
+# (invented accounts, offline) on an emulator, .github/android-screens/shoot.sh. The shots go to the
+# artifact native-shots and to the orphan branch readme-shots/native.
+name: Native README shots
+on:
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: APK URL (default the latest release)
+        default: ''
+  push:
+    branches: [claude/project-thread-cy3hu5]
+    paths: [.github/workflows/native-shots.yml, .github/android-screens/**]
+permissions:
+  contents: write
+concurrency:
+  group: native-shots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: APK
+        env:
+          APK_URL: ${{ inputs.apk || 'https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native.apk' }}
+        run: mkdir -p apk && curl -fsSL "$APK_URL" -o apk/hivogram-native.apk && ls -l apk
+      - name: Russian language file
+        run: curl -fsSL "https://translations.telegram.org/ru/android/export" -o ru.xml || echo "::warning::No ru.xml, screens will be in English"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator and screenshots
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          OUT: shots
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: APK=apk/hivogram-native.apk bash .github/android-screens/shoot.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: native-shots
+          path: shots/*
+          retention-days: 7
+      - name: Push the shots to readme-shots/native
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/push-shots.sh shots readme-shots/native
