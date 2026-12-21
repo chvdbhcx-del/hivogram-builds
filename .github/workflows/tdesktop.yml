@@ -212,7 +212,7 @@ jobs:
       # and stops with "cl.exe is unable to create an executable file". The patch matches "Microsoft (R)".
       - name: ffmpeg sees a localized MSVC
         shell: bash
-        run: cp builds/tdesktop/ffmpeg-msvc-localized-banner.patch "$(cygpath -u "$LibrariesPath")/patches/ffmpeg/0099-msvc-localized-banner.patch"
+        run: tr -d '\r' < builds/tdesktop/ffmpeg-msvc-localized-banner.patch > "$(cygpath -u "$LibrariesPath")/patches/ffmpeg/0099-msvc-localized-banner.patch"
 
       - name: Libraries (hours on the first run)
         id: libs
