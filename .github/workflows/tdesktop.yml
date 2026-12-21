@@ -207,6 +207,13 @@ jobs:
             echo "tdesktop_rust not built: tlottie and wallet-engine are cloned again"
           fi
 
+      # On the PC cl.exe 14.44 prints its banner in Russian (only the 1049 language pack is installed and it
+      # ignores VSLANG), ffmpeg's configure looks for "^Microsoft", does not see MSVC, passes gcc-style -o
+      # and stops with "cl.exe is unable to create an executable file". The patch matches "Microsoft (R)".
+      - name: ffmpeg sees a localized MSVC
+        shell: bash
+        run: cp builds/tdesktop/ffmpeg-msvc-localized-banner.patch "$(cygpath -u "$LibrariesPath")/patches/ffmpeg/0099-msvc-localized-banner.patch"
+
       - name: Libraries (hours on the first run)
         id: libs
         timeout-minutes: 300
