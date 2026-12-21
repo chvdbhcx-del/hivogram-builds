@@ -156,7 +156,7 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 
 **Native** is a separate Android client based on the official Telegram for Android. It runs as fast and smoothly as regular Telegram on a phone and does not depend on Google services: notifications arrive on phones without them too. It installs alongside the APK version.
 
-<p align="center"><img src="docs/screens/grid-phone-native.png" width="100%" alt="Native Android: chats of all accounts, statuses and labels, calls, templates"></p>
+<p align="center"><img src="docs/screens/grid-phone-native.png" width="100%" alt="Native Android: Inbox, All chats, Broadcast, Autoreplies, statuses and labels, calls, templates, settings"></p>
 
 ### Unigram version
 
@@ -172,7 +172,7 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 
 <p align="center"><img src="docs/screens/lite/desktop-lite.png" width="100%" alt="Hivogram Lite: accounts on the left, list by reply importance, group chat"></p>
 
-<p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: All chats, chat status and labels, Calls, broadcasts, poll and sticker, voice chat"></p>
+<p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: Inbox, All chats, Broadcast, Autoreplies, chat status and labels, Calls, settings, voice chat"></p>
 
 <sub>Accounts, chats and conversations in the screenshots are made up. Window 1440×900, dark theme.</sub>
 

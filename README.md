@@ -156,7 +156,7 @@
 
 **Native** — отдельный клиент для Android на основе официального Telegram для Android. Работает так же быстро и плавно, как обычный Telegram на телефоне, и не зависит от сервисов Google: уведомления приходят и на телефонах без них. Ставится рядом с APK-версией.
 
-<p align="center"><img src="docs/screens/grid-phone-native.png" width="100%" alt="Нативный Android: чаты всех аккаунтов, статусы и метки, звонки, шаблоны"></p>
+<p align="center"><img src="docs/screens/grid-phone-native.png" width="100%" alt="Нативный Android: Входящие, Все чаты, Рассылка, Автоответы, статусы и метки, звонки, шаблоны, настройки"></p>
 
 ### Версия на Unigram
 
@@ -172,7 +172,7 @@
 
 <p align="center"><img src="docs/screens/lite/desktop-lite.png" width="100%" alt="Hivogram Lite: аккаунты слева, список по важности ответа, групповой чат"></p>
 
-<p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: «Все чаты», статус и метки чата, «Звонки», рассылки, опрос и стикер, голосовой чат"></p>
+<p align="center"><img src="docs/screens/grid-desktop-lite.png" width="100%" alt="Hivogram Lite: Входящие, Все чаты, Рассылка, Автоответы, статус и метки чата, «Звонки», настройки, голосовой чат"></p>
 
 <sub>Аккаунты, чаты и переписка на скриншотах выдуманные. Окно 1440×900, тёмная тема.</sub>
 
