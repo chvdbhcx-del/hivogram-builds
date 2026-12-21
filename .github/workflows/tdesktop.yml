@@ -22,6 +22,10 @@ on:
         type: choice
         options: [auto, pc, cloud]
         default: auto
+      release:
+        description: Publish the build (off = only warm the PC's libraries and compiled objects)
+        type: boolean
+        default: true
   # A push to main that changes .tdesktop-build-trigger builds the alltginone branch named on its first line.
   push:
     branches: [main]
@@ -412,6 +416,7 @@ jobs:
   # Only this job can write to the repo, and it runs none of the source's code
   release:
     needs: windows
+    if: inputs.release != false
     runs-on: ubuntu-latest
     permissions:
       contents: write
