@@ -162,7 +162,7 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 
 **UNI** is a Windows build on the [Unigram](https://github.com/UnigramDev/Unigram) engine: a native Windows app (not browser-based), fast and economical with memory, with an interface in the spirit of Windows 11.
 
-<p align="center"><img src="docs/screens/grid-desktop-unigram.png" width="100%" alt="Unigram version: list by importance, chat status and labels, sorting, status editor, With a word view, calls from a profile"></p>
+<p align="center"><img src="docs/screens/grid-desktop-unigram.png" width="100%" alt="Unigram version: Inbox, All chats, Broadcast, Autoreplies, list by importance, chat status and labels, status editor, settings"></p>
 
 <sub>Accounts, chats and conversations in the screenshots are made up. Window 1440×900, dark theme.</sub>
 
