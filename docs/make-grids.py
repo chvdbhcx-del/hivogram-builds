@@ -53,12 +53,14 @@ GRIDS = {
         ('desktop-status-editor', 'Редактор статусов'),
     ]),
     'grid-desktop-unigram': ('desk', 2, [
+        ('unigram/inbox', 'Входящие'),
+        ('unigram/allchats', 'Все чаты'),
+        ('unigram/broadcasts', 'Рассылка'),
+        ('unigram/autoreplies', 'Автоответы'),
         ('unigram/1-list', 'Список по важности, группы'),
         ('unigram/2-status-menu', 'Статус и метки чата'),
-        ('unigram/3-sort', 'Сортировка и вид'),
         ('unigram/4-editor', 'Редактор статусов'),
-        ('unigram/5-words', 'Вид «Со словом»'),
-        ('unigram/6-profile', 'Звонки из профиля'),
+        ('unigram/settings', 'Настройки'),
     ]),
     'grid-desktop-lite': ('desk', 2, [
         ('lite/lite-inbox', 'Входящие'),
