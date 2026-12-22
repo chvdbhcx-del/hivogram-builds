@@ -124,6 +124,15 @@ Section "Install"
     Abort
   ${EndIf}
   !insertmacro Log "installed"
+  ; WireGuard and the VPN pool (alltginone net/). A copy still in use is moved aside like the exe.
+  Delete "$INSTDIR\hivogram_net.dll.old"
+  Delete "$INSTDIR\hivogram_net.dll"
+  ${If} ${FileExists} "$INSTDIR\hivogram_net.dll"
+    Rename "$INSTDIR\hivogram_net.dll" "$INSTDIR\hivogram_net.dll.old"
+  ${EndIf}
+  SetOverwrite try
+  File /nonfatal "${SRCDIR}\hivogram_net.dll"
+  SetOverwrite on
   File /oname=LICENSE.txt "${SRCDIR}\LICENSE.txt"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
@@ -149,6 +158,8 @@ Section "Uninstall"
   Sleep 500
   Delete "$INSTDIR\${EXE}"
   Delete "$INSTDIR\${EXE}.old"
+  Delete "$INSTDIR\hivogram_net.dll"
+  Delete "$INSTDIR\hivogram_net.dll.old"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\Uninstall.exe"
   Delete "$SMPROGRAMS\${APPNAME}.lnk"

@@ -186,6 +186,12 @@ jobs:
       - name: cargo test (shell)
         if: inputs.shell
         run: cargo test --manifest-path src-tauri/Cargo.toml --message-format=short
+      - name: clippy and tests of net/ (WireGuard and the VPN pool)
+        if: inputs.shell
+        run: |
+          [ -f net/Cargo.toml ] || exit 0
+          cargo clippy --locked -p hivogram-net --all-targets --message-format=short -- -D warnings
+          cargo test --locked -p hivogram-net --message-format=short
 
       - name: cargo test (Lite core)
         if: inputs.lite
