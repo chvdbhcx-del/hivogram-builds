@@ -401,11 +401,17 @@ jobs:
           New-Item $dir, $work -ItemType Directory -Force | Out-Null
           Copy-Item builds/tdesktop/shots/*.tdesktop-theme $dir
           $env:HIVOGRAM_SHOTS = $dir
-          $app = Start-Process out/HivogramDesktop/HivogramDesktop.exe -ArgumentList '-workdir', "`"$work`"" -PassThru
-          if (-not $app.WaitForExit(330000)) { $app.Kill(); Write-Host '::error::The pictures took too long' }
-          Write-Host "Exit code $($app.ExitCode), pictures: $((Get-ChildItem $dir -Filter *.png).Count)"
-          Copy-Item (Join-Path $work 'log.txt') $dir -ErrorAction SilentlyContinue
-          Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+          # A page that crashes the app leaves <name>.crashed, the next start goes on after it
+          foreach ($try in 1..8) {
+            $app = Start-Process out/HivogramDesktop/HivogramDesktop.exe -ArgumentList '-workdir', "`"$work`"" -PassThru
+            $null = $app.Handle # keeps ExitCode readable
+            if (-not $app.WaitForExit(330000)) { $app.Kill(); Write-Host '::error::The pictures took too long'; break }
+            Write-Host "Start ${try}: exit code $($app.ExitCode), pictures: $((Get-ChildItem $dir -Filter *.png).Count)"
+            Copy-Item (Join-Path $work 'log.txt') (Join-Path $dir "log-$try.txt") -ErrorAction SilentlyContinue
+            Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+            if ($app.ExitCode -eq 0) { break }
+          }
+          Get-ChildItem $dir -Filter *.crashed | ForEach-Object { Write-Host "::warning::Crashed on $($_.BaseName)" }
 
       - uses: actions/upload-artifact@v7
         if: inputs.shots
