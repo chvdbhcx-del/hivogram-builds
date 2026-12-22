@@ -35,14 +35,14 @@ adb shell am start -W -n $ACT --ez hivogram_demo true --es hivogram_screen chats
 sleep 20
 adb shell am force-stop $PKG
 n=0
-for screen in settings repeat chat_sheet business queue chat_menu; do
+for screen in network network_account network_exits settings; do
   n=$((n+1))
   adb shell am force-stop $PKG
   adb shell am start -W -n $ACT --ez hivogram_demo true --es hivogram_screen $screen --es hivogram_theme $THEME
   [ $n = 1 ] && sleep 12
   sleep 9
   adb exec-out screencap -p > "$OUT/$(printf %02d $n)-$screen.png"
-  case $screen in settings|prefs|tabs|accounts|broadcast_new|broadcast_edit|broadcast_history|broadcast_log_open|template_edit|groups|lock|ghost|history_settings|quiet|ai|business|crm|repeat)
+  case $screen in network|network_account|settings|prefs|tabs|accounts|broadcast_new|broadcast_edit|broadcast_history|broadcast_log_open|template_edit|groups|lock|ghost|history_settings|quiet|ai|business|crm|repeat)
     adb shell input swipe 540 1800 540 500 400; sleep 2
     adb exec-out screencap -p > "$OUT/$(printf %02d $n)-$screen-2.png";;
   esac

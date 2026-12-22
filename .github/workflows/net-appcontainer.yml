@@ -1,0 +1,33 @@
+# TEMPORARY (never merged): does the accounts' network library work inside an AppContainer, where UNI (a UWP app) runs?
+name: Net in an AppContainer
+on:
+  push:
+    branches: [claude/project-thread-yb8chk]
+    paths: [.net-appcontainer/**]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Library
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 51153103876 -n hivogram-net --dir .net-appcontainer && ls -l .net-appcontainer
+      - name: Try
+        shell: cmd
+        working-directory: .net-appcontainer
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /MT try.c || exit /b 1
+          icacls . /grant *S-1-15-2-1:(OI)(CI)(RX) /t /q
+          try.exe
+          set code=%errorlevel%
+          type out.txt
+          exit /b %code%
