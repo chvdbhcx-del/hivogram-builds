@@ -53,10 +53,62 @@ jobs:
       # auto goes to the PC only once the repository variable PC_DESKTOP is 1 (MSVC 14.44, NSIS and the libraries ready there)
       where: ${{ (inputs.where == 'pc' || inputs.where == 'cloud') && inputs.where || (vars.PC_DESKTOP == '1' && 'auto' || 'cloud') }}
 
+  # WireGuard and the VPN pool: alltginone's net/ as hivogram_net.dll, loaded by the app at run time.
+  # A small Rust build of its own in the cloud, beside the main one; branches without net/ skip it.
+  net:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.has.outputs.built }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: builds
+          persist-credentials: false
+      - name: Branch to build
+        id: ref
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          [ -n "$REF" ] || REF="$(head -n1 builds/.tdesktop-build-trigger | tr -d '\r\n ' || true)"
+          echo "ref=${REF:-main}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: chvdbhcx-del/alltginone
+          ref: ${{ steps.ref.outputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src
+          persist-credentials: false
+      - id: has
+        run: if [ -f src/net/Cargo.toml ]; then echo "built=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        if: steps.has.outputs.built
+        with:
+          toolchain: stable
+      # The C runtime is linked in: the app's folder has no vcruntime of its own
+      - name: Test and build
+        if: steps.has.outputs.built
+        working-directory: src
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo test --locked -p hivogram-net
+          cargo build --locked --release -p hivogram-net
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.has.outputs.built
+        with:
+          name: hivogram-net
+          path: src/target/release/hivogram_net.dll
+          if-no-files-found: error
+          retention-days: 7
+
   # On the PC (self-hosted runner, see where.yml) the libraries, the clone and the compiled objects stay on disk
   # from the last build: no cache is downloaded or uploaded, only changed sources are compiled again.
   windows:
-    needs: where
+    needs: [where, net]
     runs-on: ${{ fromJSON(needs.where.outputs.runner) }}
     outputs:
       ref: ${{ steps.ref2.outputs.ref }}
@@ -377,12 +429,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python -I builds/tdesktop/warm_cache.py prune "${{ github.repository }}" || true
 
+      - name: hivogram_net.dll
+        if: needs.net.outputs.built == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hivogram-net
+          path: net-dll
+
       - name: Collect
         shell: bash
         run: |
           VER=$(grep -m1 'AppVersionStr' "$TBUILD/tdesktop/Telegram/SourceFiles/core/version.h" | cut -d'"' -f2)
           mkdir -p out/HivogramDesktop
           cp "$TBUILD/tdesktop/out/$TD_CONFIG/HivogramDesktop.exe" out/HivogramDesktop/
+          if [ -f src/net/Cargo.toml ]; then cp net-dll/hivogram_net.dll out/HivogramDesktop/; fi
           cp src/LICENSE out/HivogramDesktop/LICENSE-hivogram.txt 2>/dev/null || true
           cp "$TBUILD/tdesktop/LICENSE" out/HivogramDesktop/LICENSE.txt
           echo "NAME=HivogramDesktop-$VER-build.${{ github.run_number }}-win64" >> "$GITHUB_ENV"
