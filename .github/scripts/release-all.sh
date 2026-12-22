@@ -3,8 +3,9 @@
 # find it as /releases/latest) holding the newest
 # file of every version: WEBA (Windows), APK (Android), Native (native Android), UNI (Unigram), Rust (Hivogram Lite),
 # plus the сайт link. Every app still publishes its own release (hivogram-v…, lite-v…, unigram-v…, android-v…):
-# installed apps update from those. Of those only the newest per app is kept (native Android: the last 3), older
-# ones are deleted. Needs GH_TOKEN, GH_REPO; UPDATE_SIGNING_KEY (required: unsigned, nothing is published).
+# installed apps update from those. Of those the newest per app is kept (native Android: the last 3), and an older
+# one for 3 more days after a newer build came out: an installed app that found it earlier still downloads it by its own
+# link. Then it is deleted. Needs GH_TOKEN, GH_REPO; UPDATE_SIGNING_KEY (required: unsigned, nothing is published).
 set -euo pipefail
 # A new tag each time, v<year>.<monthday>.<hourmin>: GitHub lists it above the app releases (unigram-v…, lite-v…,
 # hivogram-v…), and no app updater takes it for its own.
@@ -150,26 +151,9 @@ else
   done
 fi
 
-# Only the newest release of each app stays (installed apps update from it), plus any release a file of the shared
-# one still comes from (e.g. the APK when the newest build's Android job failed); older builds go.
-python3 - "$work/releases.json" "$work/plan.tsv" > "$work/old.txt" <<'PY'
-import json, re, sys
-rs = [r for r in json.load(open(sys.argv[1])) if not r["draft"] and not r.get("prerelease")]
-used = {l.split("\t")[1] for l in open(sys.argv[2]) if l.strip()}  # still the source of a file in the shared one
-# Newest = highest build number of its app (builds can run side by side and finish out of order), then publish time
-def build_no(r):
-    m = re.search(r"-build\.(\d+)$", r["tag_name"])
-    return int(m.group(1)) if m else -1
-rs.sort(key=lambda r: (build_no(r), r.get("published_at") or ""), reverse=True)
-seen = {}
-KEEP = {"android": 3}  # native Android (android-v…): the last 3 builds, every other app only its newest
-for r in rs:
-    m = re.match(r"(hivogram|lite|unigram|android|desktop)-v[0-9.]+-build\.\d+$", r["tag_name"])
-    if not m: continue
-    app = m.group(1)
-    if seen.get(app, 0) >= KEEP.get(app, 1) and r["tag_name"] not in used: print(r["tag_name"])
-    seen[app] = seen.get(app, 0) + 1
-PY
+# The newest release of each app stays (installed apps update from it), plus any release a file of the shared one still
+# comes from (e.g. the APK when the newest build's Android job failed); see old-releases.py for the rest.
+python3 "$here/old-releases.py" "$work/releases.json" "$work/plan.tsv" > "$work/old.txt"
 while read -r old; do [ -n "$old" ] && { echo "Удаляю старую сборку $old"; gh release delete "$old" --yes --cleanup-tag; }; done < "$work/old.txt"
 # The revoked Unigram build 6 draft (signed with the public Telegram_TemporaryKey) goes for good; the person agreed
 # 2026-11-22. Only that tag, and only while it is still a draft named «ОТОЗВАНО…».
