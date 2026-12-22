@@ -7,6 +7,7 @@ on:
     paths: [.native-audit/request]
 permissions:
   contents: write
+  actions: read
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -25,7 +26,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           . .native-audit/request
-          gh release download "$TAG" --pattern '*.apk' --dir apk && ls -l apk
+          if [ -n "${RUN:-}" ]; then gh run download "$RUN" -n android-native --dir apk; else gh release download "$TAG" --pattern '*.apk' --dir apk; fi
+          find apk -name '*.apk' -exec mv -n {} apk/ \; ; ls -l apk
       - name: Russian language file
         run: curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors "https://translations.telegram.org/ru/android/export" -o ru.xml || echo "::warning::No ru.xml"
       - name: KVM
