@@ -26,6 +26,10 @@ on:
         description: Publish the build (off = only warm the PC's libraries and compiled objects)
         type: boolean
         default: true
+      shots:
+        description: Pictures of every Hivogram page and box from the ready exe (branch desktop-shots)
+        type: boolean
+        default: false
   # A push to main that changes .tdesktop-build-trigger builds the alltginone branch named on its first line.
   push:
     branches: [main]
@@ -385,6 +389,31 @@ jobs:
           echo "VER=$VER" >> "$GITHUB_ENV"
           ls -la out/HivogramDesktop
 
+      # The exe opens its own pages with an invented account in an empty folder, shows no window and quits
+      # (hivogram/hivogram_shots.cpp). Accounts of the PC's installed app are in another folder and not touched.
+      - name: Pictures of every page
+        if: inputs.shots
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'shots'
+          $work = Join-Path $env:RUNNER_TEMP 'hivogram-shots'
+          Remove-Item $dir, $work -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item $dir, $work -ItemType Directory -Force | Out-Null
+          Copy-Item builds/tdesktop/shots/*.tdesktop-theme $dir
+          $env:HIVOGRAM_SHOTS = $dir
+          $app = Start-Process out/HivogramDesktop/HivogramDesktop.exe -ArgumentList '-workdir', "`"$work`"" -PassThru
+          if (-not $app.WaitForExit(330000)) { $app.Kill(); Write-Host '::error::The pictures took too long' }
+          Write-Host "Exit code $($app.ExitCode), pictures: $((Get-ChildItem $dir -Filter *.png).Count)"
+          Copy-Item (Join-Path $work 'log.txt') $dir -ErrorAction SilentlyContinue
+          Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.shots
+        with:
+          name: desktop-shots
+          path: shots/
+          retention-days: 7
+
       - name: Installer
         shell: bash
         run: |
@@ -415,9 +444,30 @@ jobs:
       - name: Clean up (PC)
         if: always() && env.ON_PC == 'true'
         shell: bash
-        run: rm -rf out
+        run: rm -rf out shots
 
-  # Only this job can write to the repo, and it runs none of the source's code
+  # Artifacts can't be downloaded from every place that looks at the pictures, a branch can
+  shots:
+    needs: windows
+    if: inputs.shots
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: builds
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-shots
+          path: shots
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: builds/.github/scripts/push-shots.sh shots desktop-shots
+
+  # Only these two jobs can write to the repo, and they run none of the source's code
   release:
     needs: windows
     if: inputs.release != false
