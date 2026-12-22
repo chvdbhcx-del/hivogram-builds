@@ -1,0 +1,58 @@
+# TEMPORARY (never merged): every demo screen of the released native Hivogram, dark, light and small with large text.
+# The shots are committed to this branch (artifacts can't be downloaded where they are looked at).
+name: Native audit shots
+on:
+  push:
+    branches: [claude/project-thread-yb8chk]
+    paths: [.native-audit/request]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { name: dark, theme: dark, small: '0' }
+          - { name: light, theme: light, small: '0' }
+          - { name: small, theme: light, small: '1' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . .native-audit/request
+          gh release download "$TAG" --pattern '*.apk' --dir apk && ls -l apk
+      - name: Russian language file
+        run: curl -fsSL "https://translations.telegram.org/ru/android/export" -o ru.xml || echo "::warning::No ru.xml"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          OUT: shots
+          THEME: ${{ matrix.job.theme }}
+          SMALL: ${{ matrix.job.small }}
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: APK=$(ls apk/*.apk | head -n1) bash .native-audit/shoot.sh
+      - name: Commit the shots to this branch
+        if: always()
+        run: |
+          rm -rf ".native-audit/${{ matrix.job.name }}"; mkdir -p ".native-audit/${{ matrix.job.name }}"
+          for f in shots/*.png; do convert "$f" -resize 540x -quality 88 ".native-audit/${{ matrix.job.name }}/$(basename "$f" .png).jpg"; done
+          cp shots/crash.txt ".native-audit/${{ matrix.job.name }}/" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .native-audit && git commit -qm "Shots: ${{ matrix.job.name }}, run $GITHUB_RUN_ID"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep $((i*3)); done
