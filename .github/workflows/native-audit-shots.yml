@@ -27,7 +27,7 @@ jobs:
           . .native-audit/request
           gh release download "$TAG" --pattern '*.apk' --dir apk && ls -l apk
       - name: Russian language file
-        run: curl -fsSL "https://translations.telegram.org/ru/android/export" -o ru.xml || echo "::warning::No ru.xml"
+        run: curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors "https://translations.telegram.org/ru/android/export" -o ru.xml || echo "::warning::No ru.xml"
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -50,7 +50,17 @@ jobs:
         if: always()
         run: |
           rm -rf ".native-audit/${{ matrix.job.name }}"; mkdir -p ".native-audit/${{ matrix.job.name }}"
-          for f in shots/*.png; do convert "$f" -resize 540x -quality 88 ".native-audit/${{ matrix.job.name }}/$(basename "$f" .png).jpg"; done
+          python3 -m pip install -q --break-system-packages pillow || python3 -m pip install -q pillow
+          python3 - ".native-audit/${{ matrix.job.name }}" <<'PY'
+          import glob, os, sys
+          from PIL import Image
+          for f in glob.glob('shots/*.png'):
+              try:
+                  i = Image.open(f).convert('RGB')
+                  i.resize((540, i.height * 540 // i.width), Image.LANCZOS).save(os.path.join(sys.argv[1], os.path.basename(f)[:-4] + '.jpg'), quality=88)
+              except Exception as e:
+                  print(f, e)
+          PY
           cp shots/crash.txt ".native-audit/${{ matrix.job.name }}/" || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
