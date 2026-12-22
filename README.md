@@ -33,7 +33,7 @@
 | **Desktop** | Windows 10/11, основная версия: на Telegram Desktop, 60 аккаунтов, «Кто написал», рассылки | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Desktop-setup.exe) | 7.4.7, сборка 145 | 22.12.2026 |
 | **WEBA** | Windows 10/11, на движке Telegram Web | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-WEBA-setup.exe) | 0.3.3, сборка 131 | 22.12.2026 |
 | **APK** | Android 7+ | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-APK.apk) | 0.3.3, сборка 131 | 22.12.2026 |
-| **Native** | Android 7+, нативный Hivogram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native.apk) | 1.0.0, сборка 97 | 22.12.2026 |
+| **Native** | Android 7+, нативный Hivogram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Native.apk) | 1.0.0, сборка 102 | 22.12.2026 |
 | **сайт** | iPhone и браузер | [Открыть](https://hivogram.pages.dev) | всегда свежий | |
 | **UNI** | Windows 10/11, версия на Unigram | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-UNI-setup.exe) | 13.4.21, сборка 21 | 22.12.2026 |
 | **Rust** | Windows, лёгкая версия для слабых ПК | [Скачать](https://github.com/chvdbhcx-del/hivogram-builds/releases/latest/download/Hivogram-Rust-setup.exe) | 0.6.4, сборка 112 | 22.12.2026 |
