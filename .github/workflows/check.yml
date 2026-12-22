@@ -152,6 +152,14 @@ jobs:
       - name: Web A patches numbered and named?
         run: |
           if [ -f scripts/check-patches.mjs ]; then node scripts/check-patches.mjs; else echo "No scripts/check-patches.mjs on this ref"; fi
+      - name: Host texts the same in ru, uk and en?
+        if: inputs.shell
+        run: |
+          if [ -f scripts/check-lang.mjs ]; then node scripts/check-lang.mjs; else echo "No scripts/check-lang.mjs on this ref"; fi
+      - name: Design tokens generated from design/tokens.json?
+        if: inputs.shell
+        run: |
+          if [ -f scripts/tokens.mjs ]; then node scripts/tokens.mjs --check; else echo "No scripts/tokens.mjs on this ref"; fi
 
       # This repo and its logs are public, the source is not: the steps below print one line per finding (file:line and
       # the message), never the compiler's source snippets or rustfmt's diffs. Run them on the PC for the full output.
