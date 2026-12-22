@@ -35,7 +35,7 @@ adb shell am start -W -n $ACT --ez hivogram_demo true --es hivogram_screen chats
 sleep 20
 adb shell am force-stop $PKG
 n=0
-for screen in chats repeat remind snooze business queue chat_menu; do
+for screen in settings repeat chat_sheet business queue chat_menu; do
   n=$((n+1))
   adb shell am force-stop $PKG
   adb shell am start -W -n $ACT --ez hivogram_demo true --es hivogram_screen $screen --es hivogram_theme $THEME
