@@ -140,7 +140,7 @@
 
 **Desktop** — основная версия. Hivogram для Windows на самом свежем Telegram Desktop: тот самый привычный Telegram для ПК, с его скоростью, видом и анимациями, плюс мультиаккаунт Hivogram.
 
-<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: «Входящие», экран «Настройки», новая рассылка, журнал рассылок, шаблоны из меню чата, спящий режим, отслеживание человека, удалённые сообщения и история правок"></p>
+<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: чат, «Входящие», рассылка, автоответы, экран «Настройки», шаблоны, спящий режим, журнал рассылок"></p>
 
 <sub>Рендеры интерфейса Desktop по его настоящим окнам, аккаунты и чаты выдуманные. Окно 1440×900, тёмная тема.</sub>
 
