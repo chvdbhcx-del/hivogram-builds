@@ -88,15 +88,16 @@ GRIDS = {
         ('weba/away', 'Автоответ «По времени»'),
         ('weba/deleted', 'Удалённые и изменённые'),
     ]),
+    # настоящие окна: tdesktop.yml с shots=true, readme-dark-ru-*.png из ветки desktop-shots
     'grid-desktop-tdesktop': ('desk', 2, [
-        ('tdesktop/feed', '«Входящие»: ответ с нужного аккаунта'),
-        ('tdesktop/settings', 'Экран «Настройки»: аккаунты и разделы'),
-        ('tdesktop/broadcast', 'Новая рассылка'),
-        ('tdesktop/journal', 'Журнал рассылок'),
-        ('tdesktop/templates', 'Шаблоны из меню чата'),
+        ('tdesktop/chat', 'Чат: шапка и поле ввода'),
+        ('tdesktop/inbox', '«Входящие» всех аккаунтов'),
+        ('tdesktop/broadcast', 'Рассылка по базе номеров'),
+        ('tdesktop/autoreply', 'Автоответы'),
+        ('tdesktop/settings', 'Экран «Настройки»'),
+        ('tdesktop/templates', 'Шаблоны'),
         ('tdesktop/sleep', 'Спящий режим'),
-        ('tdesktop/tracked', '«Отслеживать» человека'),
-        ('tdesktop/deleted', 'Удалённые и история правок'),
+        ('tdesktop/journal', 'Журнал рассылок'),
     ]),
     'grid-phone-status': ('phone', 4, [
         ('iphone-status-list', 'Список'),

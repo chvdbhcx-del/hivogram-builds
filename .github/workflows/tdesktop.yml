@@ -473,6 +473,28 @@ jobs:
           }
           Get-ChildItem $dir -Filter *.crashed | ForEach-Object { Write-Host "::warning::Crashed on $($_.BaseName)" }
 
+      # The README pages again, 1440x900 at twice the pixels, Russian chats (readme-*.png beside the rest)
+      - name: README pictures
+        if: inputs.shots
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'shots'
+          $work = Join-Path $env:RUNNER_TEMP 'hivogram-shots-readme'
+          Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item $work -ItemType Directory -Force | Out-Null
+          $env:HIVOGRAM_SHOTS = $dir
+          $env:HIVOGRAM_SHOTS_README = '1'
+          $env:QT_SCALE_FACTOR = '2'
+          foreach ($try in 1..4) {
+            $app = Start-Process out/HivogramDesktop/HivogramDesktop.exe -ArgumentList '-workdir', "`"$work`"" -PassThru
+            $null = $app.Handle
+            if (-not $app.WaitForExit(330000)) { $app.Kill(); Write-Host '::error::The README pictures took too long'; break }
+            Write-Host "Start ${try}: exit code $($app.ExitCode), pictures: $((Get-ChildItem $dir -Filter readme-*.png).Count)"
+            Copy-Item (Join-Path $work 'log.txt') (Join-Path $dir "log-readme-$try.txt") -ErrorAction SilentlyContinue
+            Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+            if ($app.ExitCode -eq 0) { break }
+          }
+
       - uses: actions/upload-artifact@v7
         if: inputs.shots
         with:

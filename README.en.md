@@ -140,7 +140,7 @@ On iPhone you hear the call while Hivogram is open: iOS does not let websites ri
 
 **Desktop** is the main version. Hivogram for Windows on the latest Telegram Desktop: the same familiar Telegram for PC, with its speed, look and animations, plus Hivogram's multi-account support.
 
-<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: Inbox, the Settings screen, new broadcast, broadcast log, templates from the chat menu, sleep mode, person tracking, deleted messages and edit history"></p>
+<p align="center"><img src="docs/screens/grid-desktop-tdesktop.png" width="100%" alt="Hivogram Desktop: a chat, Inbox, broadcast, auto-replies, the Settings screen, templates, sleep mode, broadcast log"></p>
 
 <sub>Renders of the Desktop interface made from its real windows, accounts and chats are made up. Window 1440×900, dark theme.</sub>
 
