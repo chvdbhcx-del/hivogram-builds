@@ -507,7 +507,18 @@ jobs:
         run: |
           NSIS="$(command -v makensis || true)"
           [ -n "$NSIS" ] || [ ! -x "/c/Program Files (x86)/NSIS/makensis.exe" ] || NSIS="/c/Program Files (x86)/NSIS/makensis.exe"
-          if [ -z "$NSIS" ]; then choco install nsis -y --no-progress >/dev/null; NSIS="/c/Program Files (x86)/NSIS/makensis.exe"; fi
+          # Not installed (Chocolatey needs an administrator, the PC's runner is not one): the portable zip, kept in TBuild
+          if [ -z "$NSIS" ]; then
+            D="$(cygpath -u "$TBUILD")/nsis"
+            NSIS="$D/nsis-3.11/makensis.exe"
+            if [ ! -f "$NSIS" ]; then
+              mkdir -p "$D"
+              curl -fsSL --retry 3 -o "$D/nsis.zip" https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.11/nsis-3.11.zip
+              echo "c7d27f780ddb6cffb4730138cd1591e841f4b7edb155856901cdf5f214394fa1 *$D/nsis.zip" | sha256sum -c -
+              powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$D/nsis.zip")' -DestinationPath '$(cygpath -w "$D")'"
+              rm "$D/nsis.zip"
+            fi
+          fi
           SETUP="$NAME-setup.exe"
           SETUP="${SETUP/-win64-setup/-setup-x64}"
           cd builds/tdesktop
@@ -537,7 +548,8 @@ jobs:
   # Artifacts can't be downloaded from every place that looks at the pictures, a branch can
   shots:
     needs: windows
-    if: inputs.shots
+    # Also when a later step failed (the installer): the pictures are ready by then
+    if: ${{ !cancelled() && inputs.shots && needs.windows.result != 'skipped' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
