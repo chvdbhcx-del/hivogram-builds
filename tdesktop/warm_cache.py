@@ -24,6 +24,7 @@ import time
 
 OLD = 978307200  # 2001-01-01: older than any object file.
 MANIFEST = 'hivogram_sources.json'
+ICONS = 'hivogram_icons.txt'
 SKIP_DIRS = {'.git', 'out'}
 
 
@@ -44,10 +45,21 @@ def digest(path):
     return h.hexdigest()
 
 
+def icons_key(hashes):
+    """One hash for all icons: they are compiled into the generated styles, but the build does not know that."""
+    h = hashlib.sha1()
+    for rel in sorted(hashes):
+        if '/icons/' in rel and rel.endswith(('.png', '.svg')):
+            h.update(f'{rel} {hashes[rel]}\n'.encode())
+    return h.hexdigest()
+
+
 def save(root):
     result = {rel: digest(os.path.join(root, rel)) for rel in files(root)}
     with open(os.path.join(root, 'out', MANIFEST), 'w') as f:
         json.dump(result, f)
+    with open(os.path.join(root, 'out', ICONS), 'w') as f:
+        f.write(icons_key(result))
     print(f'{len(result)} source files hashed')
 
 
@@ -58,10 +70,20 @@ def restore(root):
         return
     with open(path) as f:
         known = json.load(f)
+    now = {rel: digest(os.path.join(root, rel)) for rel in files(root)}
+    # A changed icon alone would leave the old one in the exe (2026-12-24: white squares instead of icons):
+    # new .style files make the build generate the styles again.
+    path = os.path.join(root, 'out', ICONS)
+    built = open(path).read() if os.path.exists(path) else ''
+    restyle = built != icons_key(now)
+    if restyle:
+        print('icons changed: the styles are generated again')
     same = changed = 0
-    for rel in files(root):
+    for rel, hashed in now.items():
         full = os.path.join(root, rel)
-        if known.get(rel) == digest(full):
+        if restyle and rel.endswith('.style'):
+            os.utime(full)
+        elif known.get(rel) == hashed:
             os.utime(full, (OLD, OLD))
             same += 1
         else:
