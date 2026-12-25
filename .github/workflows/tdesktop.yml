@@ -250,6 +250,21 @@ jobs:
         shell: bash
         run: echo "LIBS_KEYS_BEFORE=$(cd "$(cygpath -u "$TBUILD")" && find Libraries/win64/cache_keys ThirdParty/cache_keys -type f -exec sha1sum {} + 2>/dev/null | sort | sha1sum | cut -c1-40)" >> "$GITHUB_ENV"
 
+      # The two steps below change files of desktop-app/patches. Without a library cache that folder is only
+      # cloned by prepare.py in "Libraries", after them: a build from scratch then went on without the changes
+      # and stopped at tdesktop_rust, 3 hours in. So the folder is fetched first when it is missing or old.
+      - name: Library patches there?
+        shell: bash
+        run: |
+          WANT="$(tr -d '\r' < "$TBUILD/tdesktop/$PREPARE_PATH" | sed -n "/^stage('patches'/,/^mac:/s/^ *git checkout //p")"
+          [ -n "$WANT" ] || { echo "::error::No commit of the patches stage in prepare.py"; exit 1; }
+          HAVE="$(cat "$(cygpath -u "$LibrariesPath")/patches/.git/HEAD" 2>/dev/null || true)"
+          echo "patches: need $WANT, have ${HAVE:-none}"
+          [ "$HAVE" = "$WANT" ] || echo "FETCH_PATCHES=1" >> "$GITHUB_ENV"
+      - name: Fetch the library patches
+        if: env.FETCH_PATCHES == '1'
+        run: '%TBUILD%\tdesktop\Telegram\build\prepare\win.bat patches silent'
+
       - name: Rust libraries can be rebuilt
         shell: bash
         run: |
