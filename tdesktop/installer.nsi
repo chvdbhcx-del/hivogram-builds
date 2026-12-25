@@ -45,6 +45,7 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "GPLv3"
 
 Var Tries
 Var Log
+Var Killed
 
 ; Notes for the next "update does not install" report: <install dir>\hivogram_update\install.log
 Function LogLine
@@ -70,9 +71,14 @@ FunctionEnd
 Function RemoveOldExe
   Delete "$INSTDIR\${EXE}.old"
   StrCpy $Tries 0
+  StrCpy $Killed 0
   ${DoWhile} ${FileExists} "$INSTDIR\${EXE}"
     nsExec::Exec 'taskkill /IM ${EXE} /F'
     Pop $0
+    ; taskkill gives 0 when it found and killed a running copy.
+    ${If} $0 == 0
+      StrCpy $Killed 1
+    ${EndIf}
     ClearErrors
     Delete "$INSTDIR\${EXE}"
     ${IfNot} ${FileExists} "$INSTDIR\${EXE}"
@@ -89,6 +95,17 @@ Function RemoveOldExe
     Rename "$INSTDIR\${EXE}" "$INSTDIR\${EXE}.old"
   ${ElseIf} $Tries > 0
     !insertmacro Log "old exe went away after $Tries tries"
+  ${EndIf}
+  ; Telegram Desktop writes tdata\opengl_crash_check before it probes the GPU and removes it right
+  ; after; a file left behind means "the app died inside the video driver", and the next start
+  ; shows "There may be a problem with your graphics drivers and OpenGL... OpenGL has been
+  ; disabled". The kill above can land in such a probe while the copy is shutting down, so after
+  ; every update the person got that box although the driver is fine. The copy died because we
+  ; killed it, not because of the driver: drop the file.
+  ${If} $Killed == 1
+  ${AndIf} ${FileExists} "$INSTDIR\tdata\opengl_crash_check"
+    Delete "$INSTDIR\tdata\opengl_crash_check"
+    !insertmacro Log "killed copy left an OpenGL check file, removed it"
   ${EndIf}
 FunctionEnd
 
